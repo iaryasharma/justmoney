@@ -367,6 +367,12 @@ function Shell() {
 }
 
 const CHANGELOG: [string, string][] = [
+  ['More AI choices', 'Use Gemini, Groq or OpenRouter for cloud AI, each with its own free key, in Settings → AI. Keys stay on your phone and are never in a backup.'],
+  ['Trip receipts', 'A split pay link can open the full trip receipt: every expense with its time, category, who paid and each share, each person’s balance and how to settle up.'],
+  ['Links last 24 hours', 'Pay links expire after a day, so an old link cannot be paid by mistake.'],
+  ['Colour your way', 'Appearance has a Plain colour and a switch for the accent glow behind Home, Insights and full-screen pages. Both are kept in your backups.'],
+  ['Pickers made for the app', 'Lists, dates, months and times open the app’s own pickers instead of the phone’s, and a list opened inside a sheet now closes on its own.'],
+  ['An easier start', 'Home starts with a short Get started card, onboarding lets you skip income, tools in the Planner can be searched, and deleting a goal, EMI, preset, investment or envelope can be undone. Sheets close when you drag them down, and small buttons are easier to tap.'],
   ['A calmer look', 'Cleaner Home, Insights, Planner and Settings: one title per screen, labelled tabs, expenses in plain white and only income in green, shorter rows, and no more walls of explanation.'],
   ['Who pays?', 'SplitMoney → Who pays?: pick who is at the table, choose a bottle and spin. Whoever the neck points at pays this round.'],
   ['SplitMoney, grown up', 'Split a bill item by item (scan it and each line is filled in), send each friend a tappable pay link (it opens their UPI app with their amount) or a share card with a UPI QR, nudge a friend, settle part of what is owed, call it even, repeat a split every month, and let a matching payment settle it for you.'],
