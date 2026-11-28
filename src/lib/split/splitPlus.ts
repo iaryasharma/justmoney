@@ -85,15 +85,19 @@ export function splitShareMessage(opts: { title: string; total: number; payer: s
 }
 
 /** JustMoney's pay page (the /pay route of the website). Built in on purpose: it is not a setting, so nobody can point links elsewhere. */
+/** How long a pay link works. The pay page has no database to forget a link, so the expiry rides inside the link and the page honours it. */
+export const LINK_LIFE = 24 * 3600 * 1000
+
 export const PAY_PAGE = 'https://justmoney.aryasharma.in/pay'
 
 /**
  * A person's own pay link: your UPI id, their amount, the bill as the note. WhatsApp does not make upi:// links tappable, so the
  * link is an https one to the pay page; everything after "#" stays on the friend's phone and never reaches the site.
  */
-export function payLink(upi: string | undefined, myName: string, amount: number, note: string) {
+export function payLink(upi: string | undefined, myName: string, amount: number, note: string, receipt?: string, now = Date.now()) {
   if (!upi) return undefined
-  return `${PAY_PAGE}#${new URLSearchParams({ pa: upi, pn: myName, am: r2(amount).toFixed(2), tn: note.slice(0, 40) }).toString().replace(/\+/g, '%20')}`
+  const q = new URLSearchParams({ pa: upi, pn: myName, am: r2(amount).toFixed(2), tn: note.slice(0, 40), x: String(now + LINK_LIFE), ...(receipt ? { r: receipt } : {}) })
+  return `${PAY_PAGE}#${q.toString().replace(/\+/g, '%20')}`
 }
 
 /** The name a person goes by in a message: the contact label without a nickname ("Samarth (Neo)" → "Samarth"). */

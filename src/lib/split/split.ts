@@ -12,7 +12,11 @@ export interface SplitTxn {
   items?: { name: string; price: number; qty?: number; who: string[] }[]; extras?: number
   /** One bill split with several friends outside a group: one expense in each friend's ledger, all sharing this key. */
   linkKey?: string
+  /** What kind of expense it was (Food, Travel, Stay...), shown on the trip receipt. */
+  category?: string
 }
+/** The kinds of group expense on offer in the expense form. */
+export const SPLIT_CATEGORIES = ['Food', 'Travel', 'Stay', 'Shopping', 'Fun', 'Bills', 'Other'] as const
 export type SplitMode = 'EQUAL' | 'EXACT' | 'PERCENT' | 'SHARES' | 'ITEMS'
 export interface SplitRow { id: string; transactionId: string; personId: string; splitAmount: number; createdAt: number }
 
@@ -106,7 +110,7 @@ export function addPeople(projectId: string, names: string[]) {
 export function createTransaction(
   amount: number, description: string, date: number, projectId: string, payerId: string,
   splits: { personId: string; amount: number }[], type: SplitTxn['transactionType'] = 'DEBIT',
-  mode?: { splitMode: SplitMode; splitValues?: Record<string, number>; items?: SplitTxn['items']; extras?: number },
+  mode?: { splitMode: SplitMode; splitValues?: Record<string, number>; items?: SplitTxn['items']; extras?: number; category?: string },
 ) {
   const now = Date.now()
   const t: SplitTxn = { id: uid(), amount, description, date, projectId, payerId, transactionType: type, createdAt: now, ...mode }
@@ -118,7 +122,7 @@ export function createTransaction(
   return t
 }
 
-export function updateTransaction(id: string, patch: Partial<Pick<SplitTxn, 'amount' | 'description' | 'date' | 'payerId' | 'splitMode' | 'splitValues' | 'items' | 'extras'>>, splits: { personId: string; amount: number }[]) {
+export function updateTransaction(id: string, patch: Partial<Pick<SplitTxn, 'amount' | 'description' | 'date' | 'payerId' | 'splitMode' | 'splitValues' | 'items' | 'extras' | 'category'>>, splits: { personId: string; amount: number }[]) {
   write(KEYS.splitTransactions, all<SplitTxn>(KEYS.splitTransactions).map((t) => (t.id === id ? { ...t, ...patch } : t)))
   const now = Date.now()
   write(KEYS.splits, [

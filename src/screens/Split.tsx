@@ -6,7 +6,7 @@ import type { Person } from '../lib/payees/peopleMatch'
 import { useStored, KEYS } from '../lib/core/storage'
 import {
   addPeople, calculateProjectBalances, createProject, createTransaction, deleteProject, deleteTransaction,
-  computeSplits, friendBalances, isSettled, simplifyDebts, splitAmountEvenly, splitWithoutGroup, updateTransaction,
+  computeSplits, friendBalances, isSettled, simplifyDebts, SPLIT_CATEGORIES, splitAmountEvenly, splitWithoutGroup, updateTransaction,
   type SplitMode, type SplitPerson, type SplitProject, type SplitRow, type SplitTxn,
 } from '../lib/split/split'
 import { buildCollectionMessage, buildUpiUrl, UPI_RE } from '../lib/core/upi'
@@ -22,6 +22,7 @@ import { addRepeat, billItems, clearNudges, computeItemSplits, getRepeats, nudge
 import { ocrImage } from '../lib/capture/capture'
 import { isNativeApp } from '../lib/core/native'
 import { splitCardImage } from '../lib/split/splitCard'
+import { buildTripReceipt, encodeReceipt } from '../lib/split/splitReceipt'
 import BottleSpin from '../components/split/BottleSpin'
 
 function useSplitData() {
@@ -529,12 +530,14 @@ function AddExpenseSheet({ open, onClose, project, members, editing, rows, prefi
   const [payer, setPayer] = useState('')
   const [withIds, setWithIds] = useState<string[]>([])
   const [mode, setMode] = useState<SplitMode>('EQUAL')
+  const [category, setCategory] = useState<string | undefined>()
   const [values, setValues] = useState<Record<string, string>>({})
   const [err, setErr] = useState('')
 
   useEffect(() => {
     if (!open) return
     setErr('')
+    setCategory(editing?.category)
     if (editing) {
       setDesc(editing.description); setAmount(String(editing.amount)); setPayer(editing.payerId)
       const own = rows.filter((r) => r.transactionId === editing.id)
@@ -580,8 +583,8 @@ function AddExpenseSheet({ open, onClose, project, members, editing, rows, prefi
     if ('error' in result) return setErr(result.error)
     if (mode === 'ITEMS' && !result.splits.length) return setErr('Add the items on the bill')
     const modeInfo = mode === 'ITEMS'
-      ? { splitMode: mode, splitValues: undefined, items: items.filter((i) => i.price), extras: Number(extras) || 0 }
-      : { splitMode: mode, splitValues: mode === 'EQUAL' ? undefined : numericValues, items: undefined, extras: undefined }
+      ? { splitMode: mode, category, splitValues: undefined, items: items.filter((i) => i.price), extras: Number(extras) || 0 }
+      : { splitMode: mode, category, splitValues: mode === 'EQUAL' ? undefined : numericValues, items: undefined, extras: undefined }
     let saved: SplitTxn | undefined
     if (editing) { updateTransaction(editing.id, { amount: a, description: desc.trim(), payerId: payer, ...modeInfo }, result.splits); toast('Expense updated'); saved = { ...editing, amount: a, description: desc.trim(), payerId: payer, ...modeInfo } }
     else { saved = createTransaction(a, desc.trim(), Date.now(), project.id, payer, result.splits, 'DEBIT', modeInfo); toast('Expense added', 'Share it so everyone can pay their part') }
@@ -599,6 +602,7 @@ function AddExpenseSheet({ open, onClose, project, members, editing, rows, prefi
       <div className="col" style={{ gap: 14 }}>
         <div className="field"><label>Description</label><input className="input" value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Dinner, Taxi" /></div>
         <div className="field"><label>Amount</label><input className="input" inputMode="decimal" value={mode === 'ITEMS' ? (itemTotal ? String(itemTotal) : '') : amount} readOnly={mode === 'ITEMS'} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} placeholder="0.00" />{mode === 'ITEMS' && <div className="dim tiny">The items plus tax and charges</div>}</div>
+        <div className="field"><label>Category</label><div className="chips">{SPLIT_CATEGORIES.map((c) => <button key={c} className={`chip${category === c ? ' on' : ''}`} onClick={() => setCategory(category === c ? undefined : c)}>{c}</button>)}</div></div>
         <div className="field"><label>Paid by</label><div className="chips">{members.map((m) => <button key={m.id} className={`chip${payer === m.id ? ' on' : ''}`} onClick={() => setPayer(m.id)}>{m.name}{m.isCurrentUser ? ' (You)' : ''}</button>)}</div></div>
         <div className="field">
           <label>Split with</label>
@@ -679,7 +683,7 @@ function SettleUpSheet({ projectId, person, amount, owesYou, onClose }: { projec
   const [upi, setUpi] = useStored<string>(KEYS.upiId, '')
   const [msg] = useStored<string>(KEYS.splitRequestMessage, '')
   const [user] = useStored<User | null>(KEYS.user, null)
-  const { people } = useSplitData()
+  const { people, txns, rows } = useSplitData()
   const toast = useToast()
   const [qr, setQr] = useState<string | null>(null)
   const [draft, setDraft] = useState('')
@@ -705,7 +709,10 @@ function SettleUpSheet({ projectId, person, amount, owesYou, onClose }: { projec
   const myName = user?.name || 'Me'
   const upiUrl = upi && india ? buildUpiUrl(upi, myName, request, 'JustMoney settle up') : undefined
   // the link in the message: the pay page when one is set (tappable in WhatsApp), else the UPI link itself
-  const msgLink = upi && india ? payLink(upi, myName, request, title) : undefined
+  const proj = projects.find((p) => p.id === projectId)
+  const [receipt, setReceipt] = useState<string>()
+  useEffect(() => { let on = true; encodeReceipt(proj ? buildTripReceipt(proj, people, txns, rows) : null).then((t) => on && setReceipt(t)); return () => { on = false } }, [proj, people, txns, rows])
+  const msgLink = upi && india ? payLink(upi, myName, request, title, receipt) : undefined
 
   useEffect(() => {
     if (upiUrl && owesYou) QRCode.toDataURL(upiUrl, { margin: 1, width: 480, color: { dark: '#000000', light: '#ffffff' } }).then(setQr)
@@ -862,10 +869,12 @@ function ShareSplitSheet({ txn, project, members, rows, onClose }: { txn: SplitT
   const iPaid = !!payer?.isCurrentUser
   // freshly saved splits are not in `rows` yet: read them from storage
   const own = (rows.some((r) => r.transactionId === txn.id) ? rows : read<SplitRow[]>(KEYS.splits, [])).filter((r) => r.transactionId === txn.id)
+  const [receipt, setReceipt] = useState<string>()
+  useEffect(() => { let on = true; encodeReceipt(buildTripReceipt(project, members, read<SplitTxn[]>(KEYS.splitTransactions, []), read<SplitRow[]>(KEYS.splits, []))).then((t) => on && setReceipt(t)); return () => { on = false } }, [project, members, txn])
   const lines = own.map((r) => {
     const m = members.find((x) => x.id === r.personId)
     const isMe = !!m?.isCurrentUser
-    return { name: isMe ? `${myName} (you)` : m?.name ?? '—', amount: r.splitAmount, upiUrl: iPaid && !isMe && india ? payLink(upi, myName, r.splitAmount, txn.description) : undefined, isMe }
+    return { name: isMe ? `${myName} (you)` : m?.name ?? '—', amount: r.splitAmount, upiUrl: iPaid && !isMe && india ? payLink(upi, myName, r.splitAmount, txn.description, receipt) : undefined, isMe }
   })
   const message = splitShareMessage({ title: `${txn.description} · ${project.name}`, total: txn.amount, payer: payer?.isCurrentUser ? myName : payer?.name ?? '—', lines: lines.filter((l) => !l.isMe), hinglish })
 

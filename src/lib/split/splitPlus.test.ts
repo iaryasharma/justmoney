@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { read, write, KEYS } from '../core/storage'
 import { calculateProjectBalances, createTransaction, type SplitPerson, type SplitRow, type SplitTxn } from './split'
-import { addRepeat, billItems, computeItemSplits, nudgeMessage, overdueFriends, PAY_PAGE, payLink, processSplitRepeats, realNameOf, roundedEven, settlePart, splitPaybackFrom, splitShareMessage } from './splitPlus'
+import { addRepeat, billItems, computeItemSplits, nudgeMessage, overdueFriends, LINK_LIFE, PAY_PAGE, payLink, processSplitRepeats, realNameOf, roundedEven, settlePart, splitPaybackFrom, splitShareMessage } from './splitPlus'
 
 const ppl = () => read<SplitPerson[]>(KEYS.splitPeople, [])
 const net = (g = 'g') => calculateProjectBalances(g, ppl(), read<SplitTxn[]>(KEYS.splitTransactions, []), read<SplitRow[]>(KEYS.splits, []))
@@ -64,7 +64,7 @@ describe('messages friends act on without the app', () => {
   })
 
   it('with a pay page set, the link is a tappable https one carrying the payment in the # part', () => {
-    expect(payLink('test.user@okaxis', 'Test User', 462, 'Dinner')).toBe(`${PAY_PAGE}#pa=test.user%40okaxis&pn=Test%20User&am=462.00&tn=Dinner`)
+    expect(payLink('test.user@okaxis', 'Test User', 462, 'Dinner', undefined, 0)).toBe(`${PAY_PAGE}#pa=test.user%40okaxis&pn=Test%20User&am=462.00&tn=Dinner&x=${LINK_LIFE}`)
     expect(PAY_PAGE).toBe('https://justmoney.aryasharma.in/pay') // built in: never a setting
     expect(payLink(undefined, 'Test User', 462, 'Dinner')).toBeUndefined()
   })
