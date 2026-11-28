@@ -1,45 +1,36 @@
 // Replaces AboutMoney's private backend (extract-info, extract-info-from-image,
-// extract-info-from-doc, spending-insights) with direct Gemini calls using the
-// user's own API key, plus on-device fallbacks.
+// extract-info-from-doc, spending-insights) with direct calls to the cloud AI the user chose (Gemini, Groq or
+// OpenRouter) using their own API key, plus on-device fallbacks.
 import { read, KEYS } from '../core/storage'
 import { buildVendorCategoryMap, getCategories, normalizeSource } from '../core/data'
 import { parseStatementText } from './statement'
 import { FAMILY, getFamily, guessIncomeCategory, INCOME_CATEGORIES, matchFamily } from '../core/money'
 import { getCurrency } from '../core/format'
 import { understand } from './nlparse'
+import { buildRequest, failureText, parseJsonReply, PROVIDERS, replyText, type AIProvider, type Part } from './aiProvider'
 import type { Insight, NewTransaction, PaymentType, Transaction } from '../core/types'
-
-const MODEL = 'gemini-2.5-flash'
 
 export class NoTransactionInfoError extends Error { code = 'NO_TRANSACTION_INFO' }
 export class AIUnavailableError extends Error {}
 
 export const hasAIConsent = () => read<boolean>(KEYS.aiConsent, false) === true
-export const getApiKey = () => read<string>(KEYS.geminiKey, '').trim()
+export const getAIProvider = (): AIProvider => { const p = read<string>(KEYS.aiProvider, 'gemini'); return p in PROVIDERS ? (p as AIProvider) : 'gemini' }
+export const aiProviderLabel = () => PROVIDERS[getAIProvider()].label
+export const getApiKey = () => read<string>(PROVIDERS[getAIProvider()].keyKey, '').trim()
 export const aiReady = () => hasAIConsent() && !!getApiKey()
 
-type Part = { text: string } | { inline_data: { mime_type: string; data: string } }
-
-async function gemini<T>(parts: Part[], timeoutMs = 60000): Promise<T> {
+async function callAI<T>(parts: Part[], timeoutMs = 60000): Promise<T> {
   if (!hasAIConsent()) throw new AIUnavailableError('AI processing is off. Enable it from Settings.')
   const key = getApiKey()
-  if (!key) throw new AIUnavailableError('Add a Gemini API key in Settings to use AI.')
+  if (!key) throw new AIUnavailableError(`Add a ${aiProviderLabel()} API key in Settings to use AI.`)
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), timeoutMs)
   try {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-      body: JSON.stringify({
-        contents: [{ role: 'user', parts }],
-        generationConfig: { responseMimeType: 'application/json', temperature: 0.1 },
-      }),
-      signal: ctrl.signal,
-    })
-    if (!res.ok) throw new Error(`Gemini request failed (${res.status})`)
-    const body = await res.json()
-    const text: string = body?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text ?? '').join('') ?? ''
-    return JSON.parse(text) as T
+    const provider = getAIProvider()
+    const req = buildRequest(provider, key, parts, read<Record<string, string>>(KEYS.aiModels, {})[provider])
+    const res = await fetch(req.url, { method: 'POST', headers: req.headers, body: JSON.stringify(req.body), signal: ctrl.signal })
+    if (!res.ok) throw new Error(failureText(provider, res.status))
+    return parseJsonReply<T>(replyText(provider, await res.json()))
   } finally {
     clearTimeout(timer)
   }
@@ -93,9 +84,9 @@ export function sanitizeExtractedTransactions(rows: RawTxn[] | undefined): NewTr
   })
 }
 
-/** A free-text answer from Gemini (used by "Ask your money"). */
-export async function askGemini(prompt: string): Promise<string> {
-  const r = await gemini<{ answer?: string }>([{ text: `${prompt}
+/** A free-text answer from the cloud AI (used by "Ask your money"). */
+export async function askAI(prompt: string): Promise<string> {
+  const r = await callAI<{ answer?: string }>([{ text: `${prompt}
 
 Respond with JSON {"answer": "<your answer>"}.` }], 45000)
   return (r.answer ?? '').trim()
@@ -103,7 +94,7 @@ Respond with JSON {"answer": "<your answer>"}.` }], 45000)
 
 /** Free text or voice transcript → one transaction. */
 export async function extractInfo(text: string): Promise<NewTransaction> {
-  const r = await gemini<RawTxn>([{
+  const r = await callAI<RawTxn>([{
     text: `${context()}\n\nExtract a single transaction from the user's message. Respond with JSON ${TXN_SHAPE}. If the message contains no amount, respond with {"paymentAmount": null, "paymentType": null}.\n\nMessage: ${JSON.stringify(text)}`,
   }], 30000)
   if (r.paymentAmount == null || r.paymentType == null) throw new NoTransactionInfoError('No transaction info found')
@@ -115,7 +106,7 @@ export async function extractInfo(text: string): Promise<NewTransaction> {
 /** Receipt, invoice or payment-app screenshot → transactions. */
 export async function extractInfoFromImage(file: File): Promise<NewTransaction[]> {
   const data = await fileToBase64(file)
-  const r = await gemini<{ transactions?: RawTxn[] }>([
+  const r = await callAI<{ transactions?: RawTxn[] }>([
     { text: `${context()}\n\nThis image is a receipt, bill, or payment-app/bank screenshot. Extract every completed transaction visible. For a receipt, return one transaction for the total. Respond with JSON {"transactions": [${TXN_SHAPE}]}.` },
     { inline_data: { mime_type: file.type || 'image/jpeg', data } },
   ], 60000)
@@ -124,7 +115,7 @@ export async function extractInfoFromImage(file: File): Promise<NewTransaction[]
 
 /** Text extracted from a bank/card statement → transactions. */
 export async function extractInfoFromStatementText(text: string): Promise<NewTransaction[]> {
-  const r = await gemini<{ transactions?: RawTxn[] }>([{
+  const r = await callAI<{ transactions?: RawTxn[] }>([{
     text: `${context()}\n\nBelow is the text of a bank, card, or wallet statement. Extract every transaction row (skip opening/closing balances and totals). Use each row's date for timestamp (noon local time if no time). Amounts in a Deposit/Credit column are CREDIT (money received) and in a Withdrawal/Debit column are DEBIT. If unsure, use the running Balance column: balance going up means CREDIT, going down means DEBIT. Respond with JSON {"transactions": [${TXN_SHAPE}]}.\n\n--- STATEMENT ---\n${text.slice(0, 200000)}`,
   }], 90000)
   return sanitizeExtractedTransactions(r.transactions)
@@ -133,7 +124,7 @@ export async function extractInfoFromStatementText(text: string): Promise<NewTra
 export async function generateInsights(txns: Transaction[], monthLabel: string, salary: number): Promise<Insight[]> {
   const rows = txns.filter((t) => t.paymentType === 'DEBIT')
     .map((t) => ({ title: t.paymentReceiver, category: t.paymentCategory, amount: t.paymentAmount, date: new Date(t.timestamp).toISOString().slice(0, 10) }))
-  const r = await gemini<{ suggestions?: Insight[] }>([{
+  const r = await callAI<{ suggestions?: Insight[] }>([{
     text: `You are a friendly personal-finance coach. Currency: ${getCurrency()}. Monthly income: ${salary || 'unknown'}. Month: ${monthLabel}.\nHere are this month's expenses: ${JSON.stringify(rows)}\n\nGive 4-6 specific, actionable spending insights grounded in these numbers (mention merchants, categories, and amounts). Respond with JSON {"suggestions": [{"suggestion": "short headline", "tip": "one or two sentences"}]}.`,
   }], 60000)
   return (r.suggestions ?? []).filter((s) => s?.suggestion && s?.tip)
@@ -141,7 +132,7 @@ export async function generateInsights(txns: Transaction[], monthLabel: string, 
 
 /** Personal suggestions about the plan, from numbers only (no names): what to do next with the money. */
 export async function generateAdvice(summary: string, area: string): Promise<Insight[]> {
-  const r = await gemini<{ suggestions?: Insight[] }>([{
+  const r = await callAI<{ suggestions?: Insight[] }>([{
     text: `You are a warm, practical personal-finance coach for someone in India. Currency: ${getCurrency()}. Focus: ${area}.
 Here are their numbers (no names):
 ${summary}

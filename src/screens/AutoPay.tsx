@@ -21,7 +21,7 @@ export default function AutoPayPage({ onBack }: { onBack: () => void }) {
     <div key={a.id} className="card pad row" style={{ gap: 12, alignItems: 'center', opacity: a.status === 'cancelled' ? .6 : 1 }}>
       <BrandLogo src={merchantLogo(a.name)} size={40} radius={12} alt={a.name} fallback={<span className="icon-tile" style={{ width: 40, height: 40 }}><Icon name="repeat" size={20} /></span>} />
       <div className="grow" style={{ minWidth: 0 }}>
-        <div className="ellipsis" style={{ fontWeight: 700 }}>{a.name}</div>
+        <div className="ellipsis" style={{ fontWeight: 600 }}>{a.name}</div>
         <div className="dim small">
           {a.amount ? fmt(a.amount) : 'Amount not stated'}{a.frequency ? ` · ${a.frequency}` : ''}
           {a.status === 'active' && a.nextAt ? ` · next ${day(a.nextAt)}` : ''}

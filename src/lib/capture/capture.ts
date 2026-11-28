@@ -7,7 +7,7 @@
 //   text:   bank-SMS parser → Gemini cloud → Gemini Nano → local text parser
 import { recordHold } from '../accounts/holds'
 import { Capacitor } from '@capacitor/core'
-import { aiReady, extractInfo, extractInfoFromImage, localParseTransaction, sanitizeExtractedTransactions } from './ai'
+import { aiProviderLabel, aiReady, extractInfo, extractInfoFromImage, localParseTransaction, sanitizeExtractedTransactions } from './ai'
 import { mergeIntoExisting } from './autocapture'
 import { addTransactionsBulk, buildVendorCategoryMap, getCategories, isBlockEvent } from '../core/data'
 import { getCurrency } from '../core/format'
@@ -200,7 +200,7 @@ async function uriToFile(uri: string): Promise<File | null> {
 export const methodLabel: Record<Method, string> = {
   'on-device': 'read on your phone',
   'gemini-nano': 'Gemini Nano (on-device)',
-  'gemini-cloud': 'Gemini',
+  get 'gemini-cloud'() { return aiProviderLabel() }, // the id is from when Gemini was the only cloud AI; the label follows the chosen one
   sms: 'bank SMS',
   guess: 'best guess — please check',
 }

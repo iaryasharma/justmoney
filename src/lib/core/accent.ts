@@ -3,6 +3,7 @@ import { read, KEYS } from './storage'
 
 export const ACCENTS: Record<string, { label: string; c: string; deep: string }> = {
   purple: { label: 'Purple (default)', c: '#8b5cf6', deep: '#6d28d9' },
+  plain: { label: 'Plain', c: '#808080', deep: '#4d4d4d' }, // no colour: a neutral grey touch, for people who want the app without one
   blue: { label: 'Blue', c: '#3b82f6', deep: '#1d4ed8' },
   green: { label: 'Green', c: '#22c55e', deep: '#15803d' },
   orange: { label: 'Orange', c: '#f97316', deep: '#c2410c' },
@@ -43,10 +44,14 @@ function accentHue(): number | null {
   const c = ACCENTS[id].c
   const r = parseInt(c.slice(1, 3), 16) / 255, g = parseInt(c.slice(3, 5), 16) / 255, b = parseInt(c.slice(5, 7), 16) / 255
   const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min
+  if (id === 'plain') return PLAIN
   if (!d) return null
   const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4
   return (h * 60 + 360) % 360
 }
+
+/** Marks the plain accent: violets in images and reports become grey instead of moving to a hue. */
+const PLAIN = -1
 
 function rotate(hex: string, hue: number): string {
   const r = parseInt(hex.slice(1, 3), 16) / 255, g = parseInt(hex.slice(3, 5), 16) / 255, b = parseInt(hex.slice(5, 7), 16) / 255
@@ -55,6 +60,7 @@ function rotate(hex: string, hue: number): string {
   const h0 = !d ? 0 : (max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60
   const h0n = (h0 + 360) % 360
   if (s <= 0.25 || h0n < 225 || h0n > 305) return hex // not a violet: keep it
+  if (hue === PLAIN) { const y = Math.round((0.299 * r + 0.587 * g + 0.114 * b) * 255).toString(16).padStart(2, '0'); return `#${y}${y}${y}` }
   const f = (n: number) => { const k = (n + hue / 60) % 6; return max - max * s * Math.max(0, Math.min(k, 4 - k, 1)) }
   const to = (x: number) => Math.round(x * 255).toString(16).padStart(2, '0')
   return `#${to(f(5))}${to(f(3))}${to(f(1))}`

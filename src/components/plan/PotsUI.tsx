@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { DateInput } from '../ui/DateInput'
 import { Icon, Sheet, SheetHeader, useToast } from '../ui/ui'
 import { formatPrice } from '../../lib/core/format'
 import AdviceCard from '../home/AdviceCard'
@@ -111,11 +112,11 @@ export function AllocateSheet({ open, onClose, amount: amount0, source: source0,
             </div>
             <div className="row" style={{ gap: 10, alignItems: 'center' }}>
               <div className="grow"><div style={{ fontWeight: 600 }}>First month it is for</div></div>
-              <input className="input" type="month" style={{ width: 160 }} value={fromMonth} onChange={(e) => setFromMonth(e.target.value)} aria-label="First month" />
+              <DateInput className="input" type="month" style={{ width: 160 }} value={fromMonth} onChange={(e) => setFromMonth(e.target.value)} aria-label="First month" />
             </div>
             <div className="row" style={{ gap: 10, alignItems: 'center' }}>
               <div className="grow"><div style={{ fontWeight: 600 }}>Received on</div></div>
-              <input className="input" type="date" style={{ width: 160 }} max={iso(new Date())} value={paidOn} onChange={(e) => setPaidOn(e.target.value)} aria-label="Received on" />
+              <DateInput className="input" type="date" style={{ width: 160 }} max={iso(new Date())} value={paidOn} onChange={(e) => setPaidOn(e.target.value)} aria-label="Received on" />
             </div>
             <div className="row" style={{ gap: 10, alignItems: 'center' }}>
               <div className="grow"><div style={{ fontWeight: 600 }}>Months still unpaid</div><div className="dim tiny">0 if you are fully caught up</div></div>
@@ -325,7 +326,7 @@ export function PotsSection() {
       )}
 
       <div className="section-label">When is the next income due?</div>
-      <input className="input" type="date" value={cfg.nextIncomeAt ? new Date(cfg.nextIncomeAt).toISOString().slice(0, 10) : ''} onChange={(e) => savePlanSettings({ nextIncomeAt: e.target.value ? new Date(`${e.target.value}T09:00`).getTime() : null })} aria-label="Next income date" />
+      <DateInput className="input" type="date" value={cfg.nextIncomeAt ? new Date(cfg.nextIncomeAt).toISOString().slice(0, 10) : ''} onChange={(e) => savePlanSettings({ nextIncomeAt: e.target.value ? new Date(`${e.target.value}T09:00`).getTime() : null })} aria-label="Next income date" />
       <p className="dim tiny" style={{ marginTop: 8, lineHeight: 1.5 }}>Optional. Your own spending is spread over the days until then. If you do not know, it is spread over two weeks, and moves on as time passes.</p>
 
       {allocations.length > 0 && (

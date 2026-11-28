@@ -42,7 +42,7 @@ export default function InvestmentLink({ tx, onClose }: { tx: Transaction | null
           const meta = typeMeta(inv.type)
           return (
             <button key={inv.id} className="list-row" onClick={() => (credit ? (picked === inv.id ? sell(inv) : setPicked(inv.id)) : buy(inv))}>
-              <span className="icon-tile" style={{ background: `${meta.color}22`, color: meta.color, fontSize: 11, fontWeight: 800 }}>{meta.label.slice(0, 3).toUpperCase()}</span>
+              <span className="icon-tile" style={{ background: `${meta.color}22`, color: meta.color, fontSize: 12, fontWeight: 600 }}>{meta.label.slice(0, 3).toUpperCase()}</span>
               <div className="grow" style={{ textAlign: 'left' }}><div>{inv.name}</div><div className="dim small">In {money(r.put)} · worth {money(r.worth)}</div></div>
               {credit && picked === inv.id ? <b style={{ color: 'var(--accent)' }}>Tap to confirm</b> : null}
             </button>

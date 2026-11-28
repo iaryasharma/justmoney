@@ -1,4 +1,5 @@
 import { isDescription } from '../../lib/capture/nlparse'
+import { DateInput } from '../ui/DateInput'
 import { SelectField } from '../ui/SelectField'
 import { buzz } from '../ui/ui'
 import { accountForHold, parseHold, recordHold } from '../../lib/accounts/holds'
@@ -275,7 +276,7 @@ export function QuickAddSheet({ open, onClose, onManual, initialMode }: {
       }
       return
     }
-    if (!aiReady()) { toast('AI extraction is off', 'Enable AI processing and add a Gemini key in Settings to read receipts.'); return }
+    if (!aiReady()) { toast('AI extraction is off', 'Enable AI processing and add an AI key (Gemini, Groq or OpenRouter) in Settings to read receipts.'); return }
     let added = 0, skipped = 0, found = 0
     try {
       for (const [i, f] of Array.from(files).entries()) {
@@ -761,7 +762,7 @@ function LentSection({ on, setOn, due, setDue, received, setReceived, amount, me
         <>
           <div className="field" style={{ margin: 0 }}>
             <label>Expect it back by (optional)</label>
-            <input className="input" type="date" value={due} onChange={(e) => setDue(e.target.value)} />
+            <DateInput className="input" type="date" value={due} onChange={(e) => setDue(e.target.value)} />
             {due && <div className="dim tiny">You'll get a reminder that morning if it's still pending.</div>}
           </div>
           {amount > 0 && (
@@ -775,7 +776,7 @@ function LentSection({ on, setOn, due, setDue, received, setReceived, amount, me
           )}
           {received.length > 0 && (
             <div className="col" style={{ gap: 0 }}>
-              <div className="dim tiny" style={{ textTransform: 'uppercase', letterSpacing: '.08em' }}>Received back</div>
+              <div className="dim tiny">Received back</div>
               {received.map((r, i) => (
                 <div key={r.id ?? `new${i}`} className="row" style={{ gap: 10, padding: '8px 0', borderTop: i ? '1px solid var(--divider)' : 0 }}>
                   <AmountIcon credit size={20} />
@@ -802,7 +803,7 @@ function LentSection({ on, setOn, due, setDue, received, setReceived, amount, me
                   {left > 0 && <button className={`chip${Number(amt) === left ? ' on' : ''}`} onClick={() => setAmt(String(left))}>All {formatPrice(left)}</button>}
                 </div>
               </div>
-              <div className="field" style={{ margin: 0 }}><label>Received on (date & time)</label><input className="input" type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} /></div>
+              <div className="field" style={{ margin: 0 }}><label>Received on (date & time)</label><DateInput className="input" type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} /></div>
               {methods.length > 0 && (
                 <div className="field" style={{ margin: 0 }}>
                   <label>Into account</label>
@@ -1190,9 +1191,7 @@ export function EditTransactionSheet({ tx, open, onClose, prefill }: { tx: Trans
         </div>
         <div className="row" style={{ justifyContent: 'center', gap: 8 }}>
           <span className="dim" style={{ display: 'flex' }}><Icon name="globe" size={16} /></span>
-          <select className="input" aria-label="Currency" style={{ width: 'auto', height: 36, padding: '0 12px', fontSize: 14 }} value={cur} onChange={(e) => pickCurrency(e.target.value)}>
-            {CURRENCIES.map(([c, n]) => <option key={c} value={c}>{c} — {n}</option>)}
-          </select>
+          <SelectField compact title="Currency" value={cur} options={CURRENCIES.map(([c, n]) => ({ id: c, label: c, sub: n }))} onChange={(c) => c && pickCurrency(c)} />
         </div>
         {cur !== home && (
           <div className="card pad col" style={{ gap: 8 }}>
@@ -1265,7 +1264,7 @@ export function EditTransactionSheet({ tx, open, onClose, prefill }: { tx: Trans
         </div>
         {tx?.paymentSource && !methodId && <div className="dim small">Detected source: {SOURCE_LABELS[tx.paymentSource]}</div>}
         <div className="field"><label>Note</label><input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Add a note — use #tags like #goa #work" /></div>
-        <div className="field"><label>{type === 'DEBIT' && lent ? 'Lent on (date & time)' : 'Date & Time'}</label><input className="input" type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} /></div>
+        <div className="field"><label>{type === 'DEBIT' && lent ? 'Lent on (date & time)' : 'Date & Time'}</label><DateInput className="input" type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} /></div>
         {rule ? (
           <div className="card pad row small">
             <Icon name="repeat" size={18} />

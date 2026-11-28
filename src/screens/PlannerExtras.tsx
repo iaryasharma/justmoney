@@ -1,4 +1,5 @@
 import { ReachBar } from '../components/ui/ReachBar'
+import { DateInput } from '../components/ui/DateInput'
 import { useMemo, useState } from 'react'
 import { Icon, PageHeader, Sheet, SheetHeader, Toggle, useConfirm, useToast } from '../components/ui/ui'
 import { useStored, uid, KEYS } from '../lib/core/storage'
@@ -92,10 +93,10 @@ const monthsBetween = (from: number, to: number) => {
 }
 
 export function GoalsPage({ onBack }: { onBack: () => void }) {
+  const toast = useToast()
   const [goals, setGoals] = useStored<SavingsGoal[]>(KEYS.savingsGoals, [])
   const [adding, setAdding] = useState(false)
   const [contrib, setContrib] = useState<SavingsGoal | null>(null)
-  const confirm = useConfirm()
   const saved = goals.reduce((a, g) => a + g.saved, 0)
   const target = goals.reduce((a, g) => a + g.target, 0)
   return (
@@ -119,9 +120,9 @@ export function GoalsPage({ onBack }: { onBack: () => void }) {
               <div className="row between">
                 <div className="row" style={{ gap: 10 }}>
                   <div style={{ width: 36, height: 36, borderRadius: 12, display: 'grid', placeItems: 'center', background: `${g.color}22`, color: g.color }}><Icon name="target" size={20} /></div>
-                  <div><div style={{ fontWeight: 700 }}>{g.name}</div><div className="dim small">{g.deadline ? `by ${new Date(g.deadline).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}` : 'no deadline'}</div></div>
+                  <div><div style={{ fontWeight: 600 }}>{g.name}</div><div className="dim small">{g.deadline ? `by ${new Date(g.deadline).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}` : 'no deadline'}</div></div>
                 </div>
-                <button className="dim" aria-label="Delete goal" onClick={async () => { if (await confirm({ title: `Delete "${g.name}"?`, body: 'Logged contributions stay in your transactions.', confirm: 'Delete', danger: true })) setGoals(goals.filter((x) => x.id !== g.id)) }}><Icon name="trash" size={18} /></button>
+                <button className="dim" aria-label="Delete goal" onClick={() => { const prev = goals; setGoals(goals.filter((x) => x.id !== g.id)); toast('Goal deleted', g.name, { label: 'Undo', onClick: () => setGoals(prev) }) }}><Icon name="trash" size={18} /></button>
               </div>
               <ReachBar pct={pct} color={g.color} done={done} />
               <div className="row between small">
@@ -213,7 +214,7 @@ function GoalSheet({ open, onClose, onSave, usedColors }: { open: boolean; onClo
         <input className="input" autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="What for? (e.g. Goa trip)" />
         <input className="input" inputMode="numeric" value={target} onChange={(e) => setTarget(e.target.value.replace(/[^0-9.]/g, ''))} placeholder="Target amount" />
         <input className="input" inputMode="numeric" value={saved} onChange={(e) => setSaved(e.target.value.replace(/[^0-9.]/g, ''))} placeholder="Already saved (optional)" />
-        <div className="field"><label>Target month (optional)</label><input className="input" type="month" value={deadline} onChange={(e) => setDeadline(e.target.value)} /></div>
+        <div className="field"><label>Target month (optional)</label><DateInput className="input" type="month" value={deadline} onChange={(e) => setDeadline(e.target.value)} /></div>
         <button className="btn block">Create goal</button>
       </form>
     </Sheet>

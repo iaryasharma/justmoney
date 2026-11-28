@@ -137,7 +137,7 @@ export default function Insights() {
                   <Donut slices={slices} highlight={hl} onSelect={setHl} size={160} thickness={32}
                     label={`Spending by category: ${slices.map((x) => `${x.label} ${formatPrice(x.value, { round: true })}`).join('; ')}`}>
                     {(() => { const h = slices.find((x) => x.label === hl); return h && ( // the total is already the hero figure
-                      <div><div className="num" style={{ fontWeight: 800, fontSize: 17 }}>{formatPrice(h.value, { round: true })}</div><div className="tiny muted">{h.label}</div></div>
+                      <div><div className="num" style={{ fontWeight: 600, fontSize: 17 }}>{formatPrice(h.value, { round: true })}</div><div className="tiny muted">{h.label}</div></div>
                     ) })()}
                   </Donut>
                 </div>
@@ -195,7 +195,7 @@ export default function Insights() {
                 {suggestions[0] && (
                   <div className="ins-feature">
                     <span className="ins-spark"><Icon name="sparkles" size={18} /></span>
-                    <div style={{ fontWeight: 700, fontSize: 17, lineHeight: 1.3 }}>{suggestions[0].suggestion}</div>
+                    <div style={{ fontWeight: 600, fontSize: 17, lineHeight: 1.3 }}>{suggestions[0].suggestion}</div>
                     <div className="small" style={{ opacity: 0.8, marginTop: 6, lineHeight: 1.5 }}>{suggestions[0].tip}</div>
                   </div>
                 )}
@@ -205,7 +205,7 @@ export default function Insights() {
                       <div className="col stagger" style={{ gap: 10 }}>
                         {suggestions.slice(1).map((s, i) => (
                           <div key={i} className="card pad">
-                            <div style={{ fontWeight: 700, fontSize: 15 }}>{s.suggestion}</div>
+                            <div style={{ fontWeight: 600, fontSize: 15 }}>{s.suggestion}</div>
                             <div className="muted small" style={{ marginTop: 6, lineHeight: 1.5 }}>{s.tip}</div>
                           </div>
                         ))}

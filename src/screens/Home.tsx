@@ -1,4 +1,5 @@
 import { CountUp } from '../components/ui/CountUp'
+import { DateInput } from '../components/ui/DateInput'
 import CaptureSetup from '../components/capture/CaptureSetup'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { reviewRequest } from '../lib/notify/notifyRoute'
@@ -88,6 +89,7 @@ export default function Home({ onEdit, onOpenAccounts, onPlanner, openTxId, onOp
   const [all] = useStored<Transaction[]>(KEYS.transactions, [])
   // rows added while this screen is open slide in and glow once
   const seen = useRef<Set<string> | null>(null)
+  const [user] = useStored<User | null>(KEYS.user, null)
   const fresh = useMemo(() => {
     if (!seen.current) return new Set<string>()
     const added = all.filter((x) => !seen.current!.has(x.id))
@@ -254,6 +256,8 @@ export default function Home({ onEdit, onOpenAccounts, onPlanner, openTxId, onOp
     clearSel()
   }
 
+  // nothing recorded yet: a short "get started" card instead of every card and tool at once
+  const firstRun = all.length === 0
   return (
     <div className="page home"
       onTouchStart={(e) => { const t = e.touches[0]; swipeRef.current = { x: t.clientX, y: t.clientY, ok: !(e.target as HTMLElement).closest('.swipe, .bank-tiles, .qchips, .sheet, .backdrop, .sel-bar, input') } }}
@@ -298,7 +302,7 @@ export default function Home({ onEdit, onOpenAccounts, onPlanner, openTxId, onOp
               const h = slices.find((s) => s.label === highlight)
               return h ? (
                 <div>
-                  <div className="num" style={{ fontWeight: 700, fontSize: 16 }}>{mask(h.value)}</div>
+                  <div className="num" style={{ fontWeight: 600, fontSize: 16 }}>{mask(h.value)}</div>
                   <div className="tiny muted">{h.label}</div>
                 </div>
               ) : null
@@ -320,38 +324,39 @@ export default function Home({ onEdit, onOpenAccounts, onPlanner, openTxId, onOp
         </div>
       )}
 
-      {show('budget') && <BudgetBar spent={total} commitments={commitments} hidden={hidden} isCurrent={isCurrent} sel={sel} />}
-      {show('plan') && isCurrent && <div className="home-slot"><MonthReviewCard hidden={hidden} /></div>}
-      {isCurrent && shopOn && <div className="home-slot"><PayoutPrompt txns={all} hidden={hidden} /></div>}
-      {show('plan') && isCurrent && <div className="home-slot"><WindfallCard txns={all} hidden={hidden} /></div>}
-      {show('plan') && isCurrent && shopOn && <div className="home-slot"><ShopCard txns={all} hidden={hidden} onCredit={() => onPlanner('udhaar')} /></div>}
-      {show('plan') && isCurrent && <div className="home-slot"><PlanCard txns={all} hidden={hidden} onOpen={() => onPlanner('plan')} /></div>}
-      {show('safe') && isCurrent && <SafeToSpendCard txns={all} hidden={hidden} onOpen={() => onPlanner('calendar')} />}
-      {show('forecast') && isCurrent && <ForecastCard txns={all} hidden={hidden} onOpen={() => onPlanner('calendar')} />}
-      {show('categoryBudgets') && <CategoryBudgetList txns={txns} />}
+      {!firstRun && show('budget') && <BudgetBar spent={total} commitments={commitments} hidden={hidden} isCurrent={isCurrent} sel={sel} />}
+      {!firstRun && show('plan') && isCurrent && <div className="home-slot"><MonthReviewCard hidden={hidden} /></div>}
+      {!firstRun && isCurrent && shopOn && <div className="home-slot"><PayoutPrompt txns={all} hidden={hidden} /></div>}
+      {!firstRun && show('plan') && isCurrent && <div className="home-slot"><WindfallCard txns={all} hidden={hidden} /></div>}
+      {!firstRun && show('plan') && isCurrent && shopOn && <div className="home-slot"><ShopCard txns={all} hidden={hidden} onCredit={() => onPlanner('udhaar')} /></div>}
+      {!firstRun && show('plan') && isCurrent && <div className="home-slot"><PlanCard txns={all} hidden={hidden} onOpen={() => onPlanner('plan')} /></div>}
+      {!firstRun && show('safe') && isCurrent && <SafeToSpendCard txns={all} hidden={hidden} onOpen={() => onPlanner('calendar')} />}
+      {!firstRun && show('forecast') && isCurrent && <ForecastCard txns={all} hidden={hidden} onOpen={() => onPlanner('calendar')} />}
+      {!firstRun && show('categoryBudgets') && <CategoryBudgetList txns={txns} />}
       <ReviewBanner all={all} onOpen={() => setReviewOpen(true)} />
       <div className="home-slot"><CaptureSetup /></div>
       <CheckThese all={all} />
       <BackupNudge count={all.length} />
-      {show('accounts') && <AccountsStrip all={all} methods={methods} hidden={hidden} onOpen={onOpenAccounts} />}
-      {show('goals') && <GoalStrip txns={all} hidden={hidden} onOpen={() => onPlanner('goals')} />}
-      <CoachTip count={all.length} />
+      {!firstRun && show('accounts') && <AccountsStrip all={all} methods={methods} hidden={hidden} onOpen={onOpenAccounts} />}
+      {!firstRun && show('goals') && <GoalStrip txns={all} hidden={hidden} onOpen={() => onPlanner('goals')} />}
+      {!firstRun && <CoachTip count={all.length} />}
 
-      <div className="row" style={{ marginTop: 14 }}>
+      {!firstRun && <div className="row" style={{ marginTop: 14 }}>
         <button className="btn sm secondary grow" onClick={() => { requestQuickSplit(); onPlanner('split') }}>
           <Icon name="split" size={16} /> Split a bill
         </button>
-      </div>
+      </div>}
 
+      {all.length > 0 && <>
       <div className="row" style={{ marginTop: 22, gap: 10 }}>
         <div className="row grow" style={{ position: 'relative' }}>
           <span className="muted" style={{ position: 'absolute', left: 16, display: 'flex' }}><Icon name="search" size={20} /></span>
-          <input className="input search-box" onFocus={() => setSearchFocus(true)} onBlur={() => setSearchFocus(false)} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search receiver, category, note, #tag…" aria-label="Search transactions" />
+          <input className="input search-box" onFocus={() => setSearchFocus(true)} onBlur={() => setSearchFocus(false)} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search" aria-describedby="search-hint" aria-label="Search transactions" />
           {query && <button style={{ position: 'absolute', right: 14, display: 'flex' }} className="dim" onClick={() => setQuery('')} aria-label="Clear search"><Icon name="close" size={16} /></button>}
         </div>
         <button className="icon-btn filter-btn" data-hide={searchFocus && !filterCount ? '1' : undefined} style={{ width: 52, height: 52, position: 'relative', background: filterCount ? 'var(--accent)' : 'var(--card)', border: '1px solid var(--card-border)', color: filterCount ? '#fff' : undefined }} onClick={() => setFilterSheet(true)} aria-label="Filters">
           <Icon name="sliders" size={20} />
-          {filterCount > 0 && <span className="tiny" style={{ position: 'absolute', top: -4, right: -4, background: 'var(--blue)', color: '#fff', borderRadius: 9, minWidth: 18, height: 18, display: 'grid', placeItems: 'center', fontWeight: 700 }}>{filterCount}</span>}
+          {filterCount > 0 && <span className="tiny" style={{ position: 'absolute', top: -4, right: -4, background: 'var(--blue)', color: '#fff', borderRadius: 9, minWidth: 18, height: 18, display: 'grid', placeItems: 'center', fontWeight: 600 }}>{filterCount}</span>}
         </button>
       </div>
       {intent.labels.length > 0 && (
@@ -393,21 +398,19 @@ export default function Home({ onEdit, onOpenAccounts, onPlanner, openTxId, onOp
         </button>
       </div>
 
+      </>}
+
       <div key={monthIdx} className={`month-slide ${slide}`}>
         {ordered.length === 0 ? (
           searching
             ? <div className="empty"><b>No matches</b>Try another search, or clear your filters.</div>
             : all.length === 0
             ? (
-              <div className="card pad col" style={{ gap: 14, alignItems: 'center', textAlign: 'center', margin: '18px 0' }}>
-                <span className="icon-tile" style={{ width: 56, height: 56, borderRadius: 20, background: 'var(--accent-soft)', color: 'var(--accent)' }}><Icon name="wallet" size={28} /></span>
-                <div><b style={{ fontSize: 18 }}>Welcome to JustMoney</b><div className="muted small" style={{ marginTop: 4 }}>Add your first expense in about 3 seconds.</div></div>
-                <div className="col small muted" style={{ gap: 8, textAlign: 'left', alignSelf: 'stretch' }}>
-                  <span className="row" style={{ gap: 10 }}><span className="icon-tile" style={{ width: 28, height: 28, borderRadius: 10, background: 'var(--glass)' }}><Icon name="plus" size={14} /></span>Tap <b>+</b> and type it like a message</span>
-                  <span className="row" style={{ gap: 10 }}><span className="icon-tile" style={{ width: 28, height: 28, borderRadius: 10, background: 'var(--glass)' }}><Icon name="mic" size={14} /></span>Say it, or snap a receipt</span>
-                  <span className="row" style={{ gap: 10 }}><span className="icon-tile" style={{ width: 28, height: 28, borderRadius: 10, background: 'var(--glass)' }}><Icon name="bell" size={14} /></span>Or let payments from GPay and PhonePe add themselves</span>
-                </div>
-                <button className="btn block" onClick={onAdd}><Icon name="plus" size={18} />Add your first expense</button>
+              <div className="card pad col" style={{ gap: 4, margin: '18px 0' }}>
+                <b style={{ fontSize: 18 }}>Get started</b>
+                <div className="muted small" style={{ marginBottom: 8 }}>Payments from GPay, PhonePe and your bank can add themselves once capture is on.</div>
+                <button className="list-row" style={{ padding: '12px 0' }} onClick={onAdd}><span className="icon-tile" style={{ width: 36, height: 36, borderRadius: 12, background: 'var(--accent-soft)', color: 'var(--accent)' }}><Icon name="plus" size={18} /></span><span className="grow"><b>Add your first entry</b><span className="dim small" style={{ display: 'block' }}>Type it like a message, say it, or snap a receipt</span></span><Icon name="chevron" size={16} /></button>
+                {!(user?.monthly_income && user.monthly_income > 0) && <button className="list-row" style={{ padding: '12px 0', borderTop: '1px solid var(--divider)' }} onClick={() => onPlanner('income')}><span className="icon-tile" style={{ width: 36, height: 36, borderRadius: 12, background: 'var(--glass)' }}><Icon name="trend" size={18} /></span><span className="grow"><b>Set your income</b><span className="dim small" style={{ display: 'block' }}>So the plan can say what is safe to spend</span></span><Icon name="chevron" size={16} /></button>}
               </div>
             )
             : txns.length === 0
@@ -505,13 +508,13 @@ function FilterSheet({ open, onClose, value, onChange, categories, methods, tags
           </div>
           <div className="row" style={{ gap: 8, marginTop: 8 }}>
             <div className="grow" style={{ minWidth: 0 }}><div className="tiny dim" style={{ marginBottom: 4 }}>A month</div>
-              <input className="input" type="month" value={value.month} onChange={(e) => onChange({ ...value, month: e.target.value, allTime: false, from: '', to: '' })} aria-label="Pick a month" /></div>
+              <DateInput className="input" type="month" value={value.month} onChange={(e) => onChange({ ...value, month: e.target.value, allTime: false, from: '', to: '' })} aria-label="Pick a month" /></div>
           </div>
           <div className="row" style={{ gap: 8, marginTop: 8 }}>
             <div className="grow" style={{ minWidth: 0 }}><div className="tiny dim" style={{ marginBottom: 4 }}>From date</div>
-              <input className="input" type="date" value={value.from} max={value.to || undefined} onChange={(e) => onChange({ ...value, from: e.target.value, allTime: false, month: '' })} aria-label="From date" /></div>
+              <DateInput className="input" type="date" value={value.from} max={value.to || undefined} onChange={(e) => onChange({ ...value, from: e.target.value, allTime: false, month: '' })} aria-label="From date" /></div>
             <div className="grow" style={{ minWidth: 0 }}><div className="tiny dim" style={{ marginBottom: 4 }}>To date</div>
-              <input className="input" type="date" value={value.to} min={value.from || undefined} onChange={(e) => onChange({ ...value, to: e.target.value, allTime: false, month: '' })} aria-label="To date" /></div>
+              <DateInput className="input" type="date" value={value.to} min={value.from || undefined} onChange={(e) => onChange({ ...value, to: e.target.value, allTime: false, month: '' })} aria-label="To date" /></div>
           </div>
         </div>
         <div className="field"><label>Category</label><div className="row wrap" style={{ gap: 8 }}>

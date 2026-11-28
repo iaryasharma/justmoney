@@ -1,4 +1,5 @@
 import { PageHeader, Toggle } from '../components/ui/ui'
+import { DateInput } from '../components/ui/DateInput'
 import { formatPrice } from '../lib/core/format'
 import { useStored, KEYS } from '../lib/core/storage'
 import { getAccounts } from '../lib/accounts/accounts'
@@ -39,7 +40,7 @@ export default function ShopPayoutPage({ onBack }: { onBack: () => void }) {
         </div>
         <div className="list-row" style={{ opacity: s.auto ? 1 : 0.5 }}>
           <div className="grow"><div>At what time</div><div className="dim small">Sales from earlier days are settled then. Today’s sales wait for tomorrow.</div></div>
-          <input className="input" style={{ width: 110 }} type="time" value={s.time} disabled={!s.auto} onChange={(e) => e.target.value && saveMerchantSettings({ time: e.target.value })} aria-label="Auto-settle time" />
+          <DateInput className="input" style={{ width: 110 }} type="time" value={s.time} disabled={!s.auto} onChange={(e) => e.target.value && saveMerchantSettings({ time: e.target.value })} aria-label="Auto-settle time" />
         </div>
       </div>
       <p className="dim tiny" style={{ marginTop: 10, lineHeight: 1.5 }}>If the bank’s own message arrives later, it replaces the recorded payout, so the money is never counted twice. If a payout was recorded by mistake, open it and tap “Not a payout”.</p>

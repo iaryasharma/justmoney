@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Icon, PageHeader, Sheet, SheetHeader, Toggle, useConfirm, useToast } from '../components/ui/ui'
+import { Icon, PageHeader, Sheet, SheetHeader, Toggle, useToast } from '../components/ui/ui'
 import { useStored, uid, KEYS } from '../lib/core/storage'
 import { categoryIcon, withFamily } from '../lib/core/data'
 import { formatPrice } from '../lib/core/format'
@@ -21,7 +21,6 @@ const PRESET: { name: string; share: number; color: string; categories: string[]
 /** Planner page: split the month's money into envelopes and see what is left in each. */
 export default function EnvelopesPage({ onBack }: { onBack: () => void }) {
   const toast = useToast()
-  const confirm = useConfirm()
   const [list, setList] = useStored<Envelope[]>(KEYS.envelopes, [])
   const [all] = useStored<Transaction[]>(KEYS.transactions, [])
   const [categories] = useStored<string[] | null>(KEYS.categories, null)
@@ -62,8 +61,8 @@ export default function EnvelopesPage({ onBack }: { onBack: () => void }) {
       ) : (
         <>
           <div className="card pad row between" style={{ marginTop: 14 }}>
-            <div><div className="label">Allocated</div><div className="num" style={{ fontSize: 24, fontWeight: 800 }}>{formatPrice(allocated, { round: true })}</div></div>
-            <div style={{ textAlign: 'right' }}><div className="label">Income</div><div className="num" style={{ fontSize: 18, fontWeight: 700, color: income && allocated > income ? 'var(--danger)' : undefined }}>{income ? formatPrice(income, { round: true }) : '—'}</div></div>
+            <div><div className="label">Allocated</div><div className="num" style={{ fontSize: 24, fontWeight: 600 }}>{formatPrice(allocated, { round: true })}</div></div>
+            <div style={{ textAlign: 'right' }}><div className="label">Income</div><div className="num" style={{ fontSize: 18, fontWeight: 600, color: income && allocated > income ? 'var(--danger)' : undefined }}>{income ? formatPrice(income, { round: true }) : '—'}</div></div>
           </div>
           <div className="col" style={{ marginTop: 12 }}>
             {list.map((e) => {
@@ -99,7 +98,7 @@ export default function EnvelopesPage({ onBack }: { onBack: () => void }) {
       <EnvelopeSheet value={editing} cats={cats} takenBy={(c, id) => list.find((e) => e.id !== id && e.categories.includes(c))?.name}
         onClose={() => setEditing(null)}
         onSave={(e) => { setList(list.some((x) => x.id === e.id) ? list.map((x) => (x.id === e.id ? e : x)) : [...list, e]); setEditing(null) }}
-        onDelete={async (e) => { if (await confirm({ title: `Delete "${e.name}"?`, body: 'Its categories go back to unassigned. No transactions change.', confirm: 'Delete', danger: true })) { setList(list.filter((x) => x.id !== e.id)); setEditing(null) } }} />
+        onDelete={(e) => { const prev = list; setList(list.filter((x) => x.id !== e.id)); setEditing(null); toast('Envelope deleted', e.name, { label: 'Undo', onClick: () => setList(prev) }) }} />
     </div>
   )
 }

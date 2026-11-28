@@ -40,7 +40,7 @@ export default function DebtPage({ onBack }: { onBack: () => void }) {
       ) : (
         <>
           <div className="card pad col" style={{ gap: 10 }}>
-            <div className="row between"><div><div className="label">Total owed</div><div className="num" style={{ fontSize: 28, fontWeight: 800 }}>{formatPrice(total, { round: true })}</div></div>
+            <div className="row between"><div><div className="label">Total owed</div><div className="num" style={{ fontSize: 28, fontWeight: 600 }}>{formatPrice(total, { round: true })}</div></div>
               <div style={{ textAlign: 'right' }}><div className="label">Paying / month</div><b className="num" style={{ fontSize: 18 }}>{formatPrice(monthly, { round: true })}</b></div></div>
             {cur.never
               ? <div className="small" style={{ color: 'var(--danger)' }} role="alert">At this payment the debt never clears — raise the extra amount or check the interest rates.</div>
@@ -82,7 +82,7 @@ export default function DebtPage({ onBack }: { onBack: () => void }) {
               <div className="group-label">Payoff order</div>
               <div className="card">
                 {cur.order.map((o, i) => (
-                  <div key={o.name} className="list-row"><span className="icon-tile" style={{ fontWeight: 800 }}>{i + 1}</span><span className="grow ellipsis">{o.name}</span><span className="dim small">{when(o.month)}</span></div>
+                  <div key={o.name} className="list-row"><span className="icon-tile" style={{ fontWeight: 600 }}>{i + 1}</span><span className="grow ellipsis">{o.name}</span><span className="dim small">{when(o.month)}</span></div>
                 ))}
               </div>
             </>

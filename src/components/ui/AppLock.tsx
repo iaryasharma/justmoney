@@ -159,9 +159,9 @@ export function LockScreen({ onUnlock }: { onUnlock: () => void }) {
   }, [pinHash])
 
   return (
-    <div className="privacy-cover" data-theme="dark" style={{ background: 'radial-gradient(circle at 50% 115%, color-mix(in srgb, var(--accent) 82%, #fff) 0%, color-mix(in srgb, var(--accent-deep) 99%, #000) 14%, color-mix(in srgb, var(--accent-deep) 56%, #000) 34%, color-mix(in srgb, var(--accent-deep) 22%, #000) 58%, #06030d 82%)' }}>
+    <div className="privacy-cover" data-theme="dark" style={{ background: 'var(--lock-bg, #0b0b0e)' }}>
       <div className="col" style={{ alignItems: 'center', gap: 28 }}>
-        <div style={{ fontSize: 28 }}><b style={{ fontWeight: 800 }}>Just</b>Money</div>
+        <div style={{ fontSize: 28 }}><b style={{ fontWeight: 600 }}>Just</b>Money</div>
         {useBio && (
           <div className="col" style={{ alignItems: 'center', gap: 12 }}>
             <button className="btn" style={{ minWidth: 260, height: 56, fontSize: 17 }} onClick={tryBiometric}>

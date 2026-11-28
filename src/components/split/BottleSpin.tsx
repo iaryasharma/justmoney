@@ -102,7 +102,7 @@ export default function BottleSpin({ open, onClose, names }: { open: boolean; on
         </button>
       </div>
 
-      <div style={{ textAlign: 'center', minHeight: 28, fontSize: 17, fontWeight: 700 }} aria-live="polite">
+      <div style={{ textAlign: 'center', minHeight: 28, fontSize: 17, fontWeight: 600 }} aria-live="polite">
         {spinning ? <span className="dim">Spinning…</span> : who ? (who === 'You' ? 'You pay this round' : `${who} pays this round`) : n < 2 ? <span className="dim small">Pick at least two people</span> : null}
       </div>
 

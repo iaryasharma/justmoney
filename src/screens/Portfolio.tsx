@@ -35,7 +35,7 @@ export function StockSheet({ inv, onClose, onEditPrice }: { inv: Investment; onC
   return (
     <Sheet open onClose={onClose} full>
       <SheetHeader title={inv.name} sub={`${inv.symbol} · ${inv.exchange ?? 'NSE'}${state === 'ok' && range === '1D' ? ' · updates every 30s' : ''}`} onClose={onClose} />
-      <div className="num" style={{ fontSize: 34, fontWeight: 800 }}>{data ? `₹${data.price.toFixed(2)}` : '—'}</div>
+      <div className="num" style={{ fontSize: 34, fontWeight: 600 }}>{data ? `₹${data.price.toFixed(2)}` : '—'}</div>
       {data && <div className="small" style={{ color: gain(change), marginBottom: 10 }}>{change >= 0 ? '+' : '-'}₹{Math.abs(change).toFixed(2)} ({pct(changePct)}) {range === '1D' ? 'today' : `over ${range}`}</div>}
 
       <LiveChart data={data} state={state} color={gain(change)} avg={avg} />

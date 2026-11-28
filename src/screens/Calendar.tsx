@@ -123,7 +123,7 @@ export default function CalendarPage({ onBack }: { onBack: () => void }) {
               <span className="row" style={{ gap: 2, flexWrap: 'wrap', justifyContent: 'center' }}>
                 {its.slice(0, 3).map((it) => <i key={it.key} style={{ width: 6, height: 6, borderRadius: 3, background: KIND[it.kind].color, opacity: it.done ? 0.4 : 1 }} />)}
               </span>
-              {spent ? <span className="num" style={{ fontSize: 9, color: 'var(--text-45)' }}>{formatPriceCompact(spent).replace(/\.\d+/, '')}</span> : null}
+              {spent ? <span className="num" style={{ fontSize: 12, color: 'var(--text-45)' }}>{formatPriceCompact(spent).replace(/\.\d+/, '')}</span> : null}
             </button>
           )
         })}

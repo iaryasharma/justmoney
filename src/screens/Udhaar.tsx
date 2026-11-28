@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { DateInput } from '../components/ui/DateInput'
 import { Icon, PageHeader, Sheet, SheetHeader, useConfirm, useToast } from '../components/ui/ui'
 import { formatPrice } from '../lib/core/format'
 import { useStored, KEYS } from '../lib/core/storage'
@@ -23,7 +24,7 @@ export default function UdhaarPage({ onBack }: { onBack: () => void }) {
   const card = (c: CreditSale) => (
     <div key={c.id} className="card pad col" style={{ gap: 6 }}>
       <div className="row between">
-        <div><div style={{ fontWeight: 700 }}>{c.customer}</div><div className="dim small">{fmt(c.amount)} on {day(c.date)}{c.due ? ` · due ${day(c.due)}` : ''}{c.note ? ` · ${c.note}` : ''}</div></div>
+        <div><div style={{ fontWeight: 600 }}>{c.customer}</div><div className="dim small">{fmt(c.amount)} on {day(c.date)}{c.due ? ` · due ${day(c.due)}` : ''}{c.note ? ` · ${c.note}` : ''}</div></div>
         <div style={{ textAlign: 'right' }}>
           <div className="tiny dim">{owedOf(c) > 0 ? 'owes' : 'paid'}</div>
           <b className="num" style={{ color: isOverdue(c) ? 'var(--danger)' : owedOf(c) > 0 ? 'var(--amber)' : 'var(--credit)' }}>{fmt(owedOf(c) > 0 ? owedOf(c) : c.amount)}</b>
@@ -85,7 +86,7 @@ function NewCreditSheet({ open, onClose }: { open: boolean; onClose: () => void 
         <input className="input" autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Customer name" />
         {knownCustomers(list).length > 0 && <div className="chips" style={{ flexWrap: 'wrap' }}>{knownCustomers(list).map((n) => <button type="button" key={n} className={`chip${name === n ? ' on' : ''}`} onClick={() => setName(n)}>{n}</button>)}</div>}
         <input className="input" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} placeholder="Amount" />
-        <div className="field"><label>Promised by (optional)</label><input className="input" type="date" value={due} onChange={(e) => setDue(e.target.value)} /></div>
+        <div className="field"><label>Promised by (optional)</label><DateInput className="input" type="date" value={due} onChange={(e) => setDue(e.target.value)} /></div>
         <input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="What was it for (optional)" />
         <button className="btn block">Save</button>
       </form>

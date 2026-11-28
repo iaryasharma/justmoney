@@ -157,8 +157,8 @@ function PersonSheet({ person, txns, loans, splits, onClose }: { person: Person;
     <Sheet open onClose={onClose}>
       <SheetHeader title={person.name} sub={person.phones.length ? person.phones.map((p) => `+91 ${p}`).join(' · ') : 'No number saved'} onClose={onClose} />
       <div className="row" style={{ gap: 10, marginBottom: 4 }}>
-        <div className="card pad grow"><div className="dim tiny">You sent</div><div className="num" style={{ fontWeight: 700, color: 'var(--up)' }}>{formatPrice(s.sent, { round: true })}</div></div>
-        <div className="card pad grow"><div className="dim tiny">You got</div><div className="num" style={{ fontWeight: 700, color: 'var(--credit)' }}>{formatPrice(s.received, { round: true })}</div></div>
+        <div className="card pad grow"><div className="dim tiny">You sent</div><div className="num" style={{ fontWeight: 600, color: 'var(--up)' }}>{formatPrice(s.sent, { round: true })}</div></div>
+        <div className="card pad grow"><div className="dim tiny">You got</div><div className="num" style={{ fontWeight: 600, color: 'var(--credit)' }}>{formatPrice(s.received, { round: true })}</div></div>
       </div>
       <div className="section-label">Loans</div>
       <div className="card">

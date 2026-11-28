@@ -4,7 +4,7 @@ import { read, write, KEYS } from '../core/storage'
 
 /** Never in a backup: the passcode and fingerprint settings, API keys, caches and per-device state. */
 export const NEVER_BACKED_UP: string[] = [
-  KEYS.appLock, KEYS.appLockBiometric, KEYS.lockFails, KEYS.geminiKey, '@TwelveDataKey',
+  KEYS.appLock, KEYS.appLockBiometric, KEYS.lockFails, KEYS.geminiKey, KEYS.groqKey, KEYS.openrouterKey, '@TwelveDataKey',
   KEYS.session, KEYS.fxRates, KEYS.insightsCache, KEYS.adviceCache, KEYS.priceCache, KEYS.widgetSnapshot, KEYS.autoBackup, KEYS.installedAt,
   KEYS.onboardingCompleted, KEYS.securityCheck, KEYS.heartbeat, KEYS.settleSnooze, KEYS.captureLog, KEYS.smsRescanHolds, KEYS.errorLog, KEYS.lastExport, KEYS.backupExcluded,
   '@NotificationsFired', '@MigratedFromLocalStorage',

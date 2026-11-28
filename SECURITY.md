@@ -32,7 +32,7 @@ In scope:
 Out of scope:
 
 - problems that need a rooted phone, or physical access to an unlocked phone, unless the app makes them worse,
-- problems in third-party services (Google ML Kit, Google Gemini, Yahoo Finance, the rates service) that are not caused by JustMoney,
+- problems in third-party services (Google ML Kit, Google Gemini, Groq, OpenRouter, Yahoo Finance, the rates service) that are not caused by JustMoney,
 - findings produced only by an automated scanner, without a demonstrated impact.
 
 ## What the app does with your data

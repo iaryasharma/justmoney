@@ -61,8 +61,8 @@ export default function Trends({ all, endYear, endMonth, salary }: { all: Transa
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-        <div className="card pad"><div className="label">Avg monthly spend</div><div className="num" style={{ fontSize: 20, fontWeight: 800, marginTop: 4 }}><CountUp value={avgSpend} format={(v) => formatPrice(v, { round: true })} /></div></div>
-        <div className="card pad"><div className="label">Avg savings rate</div><div className="num" style={{ fontSize: 20, fontWeight: 800, marginTop: 4 }}>{avgRate === null ? '—' : <><CountUp value={avgRate} />%</>}</div></div>
+        <div className="card pad"><div className="label">Avg monthly spend</div><div className="num" style={{ fontSize: 20, fontWeight: 600, marginTop: 4 }}><CountUp value={avgSpend} format={(v) => formatPrice(v, { round: true })} /></div></div>
+        <div className="card pad"><div className="label">Avg savings rate</div><div className="num" style={{ fontSize: 20, fontWeight: 600, marginTop: 4 }}>{avgRate === null ? '—' : <><CountUp value={avgRate} />%</>}</div></div>
       </div>
 
       <div className="card pad" style={{ marginTop: 10 }}>

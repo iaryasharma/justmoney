@@ -1,6 +1,7 @@
 import Splash from './components/ui/Splash'
 import { useViewScroll } from './lib/core/useScrollRestore'
 import { useEffect, useRef, useState } from 'react'
+import { watchLabels } from './lib/core/linkLabels'
 import { buzz, ConfirmProvider, handleBack, Icon, Sheet, SheetHeader, ToastProvider, useToast } from './components/ui/ui'
 import { AuthPrompt, LockScreen, useAppLock } from './components/ui/AppLock'
 import { PasswordPromptHost } from './components/backup/BackupPassword'
@@ -64,6 +65,10 @@ export default function App() {
 /** Applies the saved theme (or the OS setting) to <html data-theme>. */
 function useTheme(darkBars: boolean) {
   const [pref] = useStored<ThemePref>(KEYS.theme, 'dark')
+  useEffect(() => watchLabels(), [])
+  // colour in backgrounds: the stylesheet shows the accent's glow only while <html data-glow> is set
+  const [glow] = useStored<boolean>(KEYS.glow, true)
+  useEffect(() => { if (glow) document.documentElement.dataset.glow = '1'; else delete document.documentElement.dataset.glow }, [glow])
   useEffect(() => {
     const mq = window.matchMedia('(prefers-color-scheme: light)')
     const apply = () => {
@@ -356,7 +361,7 @@ function Shell() {
       {onboarded && !lock.locked && !splashed && <Splash onDone={() => setSplashed(true)} />}
       <AuthPrompt />
       <PasswordPromptHost />
-      {lock.covered && !lock.locked && <div className="privacy-cover"><div style={{ fontSize: 28 }}><b style={{ fontWeight: 800 }}>Just</b>Money</div></div>}
+      {lock.covered && !lock.locked && <div className="privacy-cover"><div style={{ fontSize: 28 }}><b style={{ fontWeight: 600 }}>Just</b>Money</div></div>}
     </div>
   )
 }

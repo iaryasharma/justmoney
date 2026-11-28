@@ -16,6 +16,8 @@ export const PROFESSIONS: [Profession, string, string][] = [
   ['OTHER', 'Other', 'Pay that comes when it comes'],
 ]
 
+/** The professions as rows of a select list: the label, with what each one means underneath. */
+export const PROFESSION_OPTIONS = PROFESSIONS.map(([id, label, sub]) => ({ id, label, sub }))
 export const professionLabel = (p: Profession) => PROFESSIONS.find((x) => x[0] === p)?.[1] ?? 'Employee'
 
 /**

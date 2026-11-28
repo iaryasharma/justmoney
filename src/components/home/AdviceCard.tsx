@@ -44,7 +44,7 @@ export default function AdviceCard({ area = 'all', limit = 4, title = 'Suggestio
         {mine?.items.map((a, i) => (
           <div key={`ai${i}`} className="list-row" style={{ alignItems: 'flex-start' }}>
             <span style={{ width: 8, height: 8, marginTop: 7, borderRadius: 4, background: 'var(--accent)', flex: 'none' }} />
-            <div className="grow"><div style={{ fontWeight: 600 }}>{a.suggestion} <span className="pill" style={{ background: 'var(--accent-soft)', color: 'var(--accent)', padding: '1px 7px', fontSize: 10 }}>AI</span></div><div className="dim small" style={{ marginTop: 2, lineHeight: 1.45 }}>{a.tip}</div></div>
+            <div className="grow"><div style={{ fontWeight: 600 }}>{a.suggestion} <span className="pill" style={{ background: 'var(--accent-soft)', color: 'var(--accent)', padding: '1px 7px', fontSize: 12 }}>AI</span></div><div className="dim small" style={{ marginTop: 2, lineHeight: 1.45 }}>{a.tip}</div></div>
           </div>
         ))}
       </div>

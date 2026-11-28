@@ -5,12 +5,12 @@ import { KEYS } from '../core/storage'
 describe('what goes into a backup', () => {
   it('never holds the passcode, the lock settings or an API key', () => {
     const out = excludedKeys({})
-    for (const k of [KEYS.appLock, KEYS.appLockBiometric, KEYS.lockFails, KEYS.geminiKey, '@TwelveDataKey']) expect(out, k).toContain(k)
+    for (const k of [KEYS.appLock, KEYS.appLockBiometric, KEYS.lockFails, KEYS.geminiKey, KEYS.groqKey, KEYS.openrouterKey, '@TwelveDataKey']) expect(out, k).toContain(k)
     expect(NEVER_BACKED_UP).toContain(KEYS.appLock)
   })
   it('holds everything else by default', () => {
     const out = new Set(excludedKeys({}))
-    for (const k of [KEYS.transactions, KEYS.planSettings, KEYS.pots, KEYS.allocations, KEYS.savingsGoals, KEYS.creditSales, KEYS.merchantSettings, KEYS.people, KEYS.investments, KEYS.theme, KEYS.receipts]) expect(out.has(k), k).toBe(false)
+    for (const k of [KEYS.transactions, KEYS.planSettings, KEYS.pots, KEYS.allocations, KEYS.savingsGoals, KEYS.creditSales, KEYS.merchantSettings, KEYS.people, KEYS.investments, KEYS.theme, KEYS.accent, KEYS.glow, KEYS.receipts]) expect(out.has(k), k).toBe(false)
   })
   it('leaves out a whole group when it is turned off', () => {
     const out = new Set(excludedKeys({ plan: false, receipts: false }))
@@ -25,6 +25,8 @@ describe('what goes into a backup', () => {
   it('turning preferences off leaves out every other setting, but not the named groups', () => {
     const out = new Set(excludedKeys({ settings: false }))
     expect(out.has(KEYS.theme)).toBe(true)
+    expect(out.has(KEYS.accent)).toBe(true)
+    expect(out.has(KEYS.glow)).toBe(true)
     expect(out.has(KEYS.homeLayout)).toBe(true)
     expect(out.has(KEYS.pots)).toBe(false)
   })

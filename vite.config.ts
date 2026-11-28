@@ -9,7 +9,7 @@ const CSP = [
   "style-src 'self' 'unsafe-inline'", // React sets inline style attributes
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
-  'connect-src \'self\' https://query1.finance.yahoo.com https://open.er-api.com https://generativelanguage.googleapis.com',
+  'connect-src \'self\' https://query1.finance.yahoo.com https://open.er-api.com https://generativelanguage.googleapis.com https://api.groq.com https://openrouter.ai',
   "worker-src 'self' blob:",
   "media-src 'self' data: blob:",
   "object-src 'none'",

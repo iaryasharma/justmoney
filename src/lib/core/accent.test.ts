@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { ACCENTS } from './accent'
+import { ACCENTS, themeHex } from './accent'
+import { write, KEYS } from './storage'
 
 describe('accent colours', () => {
   const list = Object.values(ACCENTS)
@@ -14,6 +15,12 @@ describe('accent colours', () => {
       const d = Math.hypot(...rgb(list[i].c).map((v, k) => v - rgb(list[j].c)[k]))
       expect(d, `${list[i].label} vs ${list[j].label}`).toBeGreaterThan(30)
     }
+  })
+  it('plain turns the violet drawn into images and reports grey', () => {
+    write(KEYS.accent, 'plain')
+    expect(themeHex('#8b5cf6')).toMatch(/^#([0-9a-f]{2})\1\1$/)
+    expect(themeHex('#ff0000')).toBe('#ff0000') // not a violet: untouched
+    write(KEYS.accent, 'purple')
   })
   it('the default is labelled', () => expect(ACCENTS.purple.label).toMatch(/default/i))
 })

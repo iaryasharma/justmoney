@@ -150,7 +150,7 @@ export default function Split({ onBack }: { onBack?: () => void } = {}) {
                 <div style={{ textAlign: 'right' }}>
                   {b.direction === 'settled' ? <span className="dim small">settled up</span> : <>
                     <div className="tiny dim">{b.direction === 'owes-you' ? 'owes you' : 'you owe'}</div>
-                    <div className="num" style={{ fontWeight: 700, color: b.direction === 'owes-you' ? 'var(--credit)' : 'var(--up)' }}>{formatPrice(b.amount)}</div>
+                    <div className="num" style={{ fontWeight: 600, color: b.direction === 'owes-you' ? 'var(--credit)' : 'var(--up)' }}>{formatPrice(b.amount)}</div>
                   </>}
                 </div>
               </button>
@@ -168,7 +168,7 @@ export default function Split({ onBack }: { onBack?: () => void } = {}) {
 }
 
 const Avatar = ({ name }: { name: string }) => (
-  <div className="tx-avatar" style={{ background: `hsl(${[...name].reduce((a, c) => a + c.charCodeAt(0), 0) % 360} 60% 30%)`, fontWeight: 700 }}>{name.slice(0, 1).toUpperCase()}</div>
+  <div className="tx-avatar" style={{ background: `hsl(${[...name].reduce((a, c) => a + c.charCodeAt(0), 0) % 360} 60% 30%)`, fontWeight: 600 }}>{name.slice(0, 1).toUpperCase()}</div>
 )
 
 function GroupDetail({ project, onBack, settle, setSettle, prefill, onPrefillDone }: {

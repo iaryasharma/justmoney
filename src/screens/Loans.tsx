@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { DateInput } from '../components/ui/DateInput'
 import { Icon, PageHeader, Sheet, SheetHeader, useConfirm, useToast } from '../components/ui/ui'
 import { useStored, KEYS } from '../lib/core/storage'
 import { formatPrice, toLocalInput } from '../lib/core/format'
@@ -31,9 +32,9 @@ export default function LoansPage({ onBack }: { onBack: () => void }) {
     return (
       <div key={l.id} className="card pad col" style={{ gap: 8 }}>
         <div className="row">
-          <div className="tx-avatar" style={{ background: lent ? 'rgba(74,222,128,.15)' : 'rgba(255,107,107,.15)', color: lent ? 'var(--credit)' : 'var(--up)', fontWeight: 700 }}>{l.person.slice(0, 1).toUpperCase()}</div>
+          <div className="tx-avatar" style={{ background: lent ? 'rgba(74,222,128,.15)' : 'rgba(255,107,107,.15)', color: lent ? 'var(--credit)' : 'var(--up)', fontWeight: 600 }}>{l.person.slice(0, 1).toUpperCase()}</div>
           <div className="grow">
-            <div style={{ fontWeight: 700 }}>{l.person}</div>
+            <div style={{ fontWeight: 600 }}>{l.person}</div>
             <div className="dim small">
               {lent ? 'You lent' : 'You borrowed'} {formatPrice(l.amount, { round: true })} · {new Date(l.date).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}
               {l.dueDate ? ` · due ${new Date(l.dueDate).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}` : ''}
@@ -42,7 +43,7 @@ export default function LoansPage({ onBack }: { onBack: () => void }) {
           </div>
           <div style={{ textAlign: 'right' }}>
             <div className="tiny dim">{left > 0 ? (lent ? 'owes you' : 'you owe') : 'settled'}</div>
-            <div className="num" style={{ fontWeight: 800, color: left > 0 ? (lent ? 'var(--credit)' : 'var(--up)') : 'var(--text-45)' }}>{formatPrice(left, { round: true })}</div>
+            <div className="num" style={{ fontWeight: 600, color: left > 0 ? (lent ? 'var(--credit)' : 'var(--up)') : 'var(--text-45)' }}>{formatPrice(left, { round: true })}</div>
           </div>
         </div>
         {l.repayments.length > 0 && (
@@ -126,8 +127,8 @@ function NewLoanSheet({ direction, onClose, accounts, family }: { direction: 'LE
         </div>}
         <input className="input" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} placeholder="Amount" />
         <div className="row">
-          <div className="field grow"><label>On</label><input className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
-          <div className="field grow"><label>Due (optional)</label><input className="input" type="date" value={due} onChange={(e) => setDue(e.target.value)} /></div>
+          <div className="field grow"><label>On</label><DateInput className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
+          <div className="field grow"><label>Due (optional)</label><DateInput className="input" type="date" value={due} onChange={(e) => setDue(e.target.value)} /></div>
         </div>
         <input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note (optional)" />
         <PaymentPick type={lent ? 'DEBIT' : 'CREDIT'} amount={Number(amount) || 0} near={new Date(date).getTime() || Date.now()} value={linked}

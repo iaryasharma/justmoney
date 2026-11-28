@@ -142,20 +142,32 @@ export function handleBack(): boolean {
   return true
 }
 
-export function Sheet({ open, onClose, children, full }: { open: boolean; onClose: () => void; children: ReactNode; full?: boolean }) {
+/** `nested`: opened on top of another sheet (a select list inside a form). It sits above it, and back or Escape closes only this one. */
+export function Sheet({ open, onClose, children, full, nested }: { open: boolean; onClose: () => void; children: ReactNode; full?: boolean; nested?: boolean }) {
   useBackHandler(open, onClose)
   useEffect(() => {
     if (!open) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    // Escape does what back does: the top layer closes, not every sheet that is open
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); handleBack() } }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [open, onClose])
+  }, [open])
+  const el = useRef<HTMLDivElement>(null)
+  const drag = useRef<{ y: number; dy: number } | null>(null)
+  // drag the handle down to close, like any bottom sheet: past 90px closes, less springs back
+  const move = (dy: number) => { if (el.current) el.current.style.transform = `translate(-50%, ${dy}px)` }
   if (!open) return null
   return (
     <>
-      <div className="backdrop" onClick={onClose} />
-      <div className={`sheet${full ? ' full' : ''}`} role="dialog" aria-modal>
-        <div className="grabber" />
+      <div className={`backdrop${nested ? ' nested' : ''}`} onClick={onClose} />
+      <div ref={el} className={`sheet${full ? ' full' : ''}${nested ? ' nested' : ''}`} role="dialog" aria-modal>
+        <div className="grab-zone"
+          onPointerDown={(e) => { drag.current = { y: e.clientY, dy: 0 }; e.currentTarget.setPointerCapture(e.pointerId); if (el.current) el.current.style.transition = 'none' }}
+          onPointerMove={(e) => { if (!drag.current) return; drag.current.dy = Math.max(0, e.clientY - drag.current.y); move(drag.current.dy) }}
+          onPointerUp={() => { const d = drag.current; drag.current = null; if (el.current) el.current.style.transition = 'transform .2s'; if (d && d.dy > 90) onClose(); else move(0) }}
+          onPointerCancel={() => { drag.current = null; if (el.current) el.current.style.transition = 'transform .2s'; move(0) }}>
+          <div className="grabber" />
+        </div>
         {children}
       </div>
     </>
@@ -211,7 +223,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {msg && (
         <div key={msg.id} className="toast row" role="status" onClick={() => setMsg(null)}>
           <div className="grow"><b>{msg.title}</b>{msg.body && <span>{msg.body}</span>}</div>
-          {msg.action && <button className="link" style={{ fontWeight: 700, padding: '4px 2px' }} onClick={(e) => { e.stopPropagation(); msg.action!.onClick(); setMsg(null) }}>{msg.action.label}</button>}
+          {msg.action && <button className="link" style={{ fontWeight: 600, padding: '4px 2px' }} onClick={(e) => { e.stopPropagation(); msg.action!.onClick(); setMsg(null) }}>{msg.action.label}</button>}
         </div>
       )}
     </ToastCtx.Provider>

@@ -110,7 +110,7 @@ function TripDetail({ trip, budget, onBudget, onClose, onSplit }: {
   return (
     <>
       <SheetHeader title={trip.tag} sub={`${trip.days} day${trip.days === 1 ? '' : 's'} · ${formatPrice(perDay, { round: true })}/day`} onClose={onClose} />
-      <div className="card pad row between"><div><div className="label">Total spent</div><div className="num" style={{ fontSize: 30, fontWeight: 800 }}>{formatPrice(trip.total, { round: true })}</div></div>
+      <div className="card pad row between"><div><div className="label">Total spent</div><div className="num" style={{ fontSize: 30, fontWeight: 600 }}>{formatPrice(trip.total, { round: true })}</div></div>
         <button className="pill-btn" onClick={() => setEdit((v) => !v)}><Icon name="target" size={15} />{budget ? 'Budget' : 'Set budget'}</button></div>
       {edit && (
         <form className="row" style={{ marginTop: 10 }} onSubmit={(e) => { e.preventDefault(); onBudget(Number(draft) || 0); setEdit(false) }}>

@@ -1,4 +1,5 @@
 import { currentPlan } from '../lib/plan/plan'
+import { DateInput } from '../components/ui/DateInput'
 import { useMemo, useState } from 'react'
 import { Icon, PageHeader, Sheet, SheetHeader, useConfirm, useToast } from '../components/ui/ui'
 import { useStored, uid, KEYS } from '../lib/core/storage'
@@ -97,7 +98,7 @@ export default function MoneyPlanPage({ onBack }: { onBack: () => void }) {
             <div key={c.id} className="card pad col" style={{ gap: 8 }}>
               <div className="row between">
                 <div>
-                  <div style={{ fontWeight: 700 }}>{c.name}</div>
+                  <div style={{ fontWeight: 600 }}>{c.name}</div>
                   <div className="dim small">{memberName(c.memberId) ? `to ${memberName(c.memberId)} · ` : ''}{formatPrice(c.amount)}/month · {c.category}</div>
                 </div>
                 <button className="dim" aria-label="Remove commitment" onClick={async () => {
@@ -140,7 +141,7 @@ export default function MoneyPlanPage({ onBack }: { onBack: () => void }) {
           const got = month.filter((t) => t.paymentType === 'CREDIT' && sameName(t.paymentReceiver, m.name)).reduce((a, t) => a + t.paymentAmount, 0)
           return (
             <div key={m.id} className="list-row">
-              <div className="tx-avatar" style={{ background: 'rgba(244,162,97,.18)', color: '#F4A261', fontWeight: 700 }}>{m.name.slice(0, 1).toUpperCase()}</div>
+              <div className="tx-avatar" style={{ background: 'rgba(244,162,97,.18)', color: '#F4A261', fontWeight: 600 }}>{m.name.slice(0, 1).toUpperCase()}</div>
               <div className="grow"><div>{m.name}</div><div className="dim small">{m.relation ?? 'Family'}{sent || got ? ` · sent ${formatPrice(sent, { round: true })} · got ${formatPrice(got, { round: true })}` : ''}</div></div>
               <button className="dim" aria-label="Remove" onClick={async () => {
                 if (await confirm({ title: `Remove ${m.name}?`, body: 'Transactions with them stay as they are.', confirm: 'Remove', danger: true })) setFamily(family.filter((x) => x.id !== m.id))
@@ -257,7 +258,7 @@ export function ReceiveSheet({ open, onClose, family }: { open: boolean; onClose
           <input className="input" value={from} onChange={(e) => setFrom(e.target.value)} placeholder={source === 'Family' ? 'e.g. Dad' : source === 'Stocks & IPO' ? 'e.g. Tata Tech IPO, Zerodha' : 'Who or where'} />
           {source === 'Family' && family.length > 0 && <div className="chips">{family.map((m) => <button type="button" key={m.id} className={`chip${from === m.name ? ' on' : ''}`} onClick={() => setFrom(m.name)}>{m.name}</button>)}</div>}
         </div>
-        <input className="input" type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />
+        <DateInput className="input" type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />
         <input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note (optional)" />
         <button className="btn block">Save</button>
       </form>

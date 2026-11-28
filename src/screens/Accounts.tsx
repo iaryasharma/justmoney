@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { DateInput } from '../components/ui/DateInput'
 import BrandLogo from '../components/ui/BrandLogo'
 import AccountLogo from '../components/ui/AccountLogo'
 import { bankLogo, networkLogo, NETWORK_LABELS } from '../lib/payees/brands'
@@ -65,11 +66,11 @@ export default function AccountsPage({ onBack }: { onBack: () => void }) {
           const spent = txns.filter((t) => t.paymentMethodId === m.id && t.paymentType === 'DEBIT' && !isTransferCategory(t.paymentCategory) && t.timestamp >= monthStart).reduce((a, t) => a + t.paymentAmount, 0)
           const bal = tracksBalance(m) ? accountBalance(m, txns) : null
           return (
-            <div key={m.id} className="card pad col" style={{ gap: 8, background: `linear-gradient(135deg, ${m.color}33, transparent 70%)` }}>
+            <div key={m.id} className="card pad col" style={{ gap: 8 }}>
               <div className="row">
                 <AccountLogo m={m} size={40} />
                 <div className="grow">
-                  <div style={{ fontWeight: 700 }}>{m.name}{m.last4 ? <span className="dim"> ••{m.last4}</span> : null}</div>
+                  <div style={{ fontWeight: 600 }}>{m.name}{m.last4 ? <span className="dim"> ••{m.last4}</span> : null}</div>
                   <div className="dim small">{SOURCE_LABELS[m.type]}{m.bank ? ` · ${m.bank}` : ''} · {count} transaction{count === 1 ? '' : 's'}{salary.accountId === m.id ? ' · salary account' : ''}</div>
                 </div>
                 {count > 0 && methods.some((x) => x.id !== m.id && x.type === m.type) && (
@@ -255,7 +256,7 @@ function TransferSheet({ open, onClose, accounts }: { open: boolean; onClose: ()
         <div className="field"><label>From</label><div className="chips">{accounts.map((m) => <button type="button" key={m.id} className={`chip${from === m.id ? ' on' : ''}`} onClick={() => setFrom(m.id)}>{m.name}</button>)}</div></div>
         <div className="field"><label>To</label><div className="chips">{accounts.filter((m) => m.id !== from).map((m) => <button type="button" key={m.id} className={`chip${to === m.id ? ' on' : ''}`} onClick={() => setTo(m.id)}>{m.name}</button>)}</div></div>
         <input className="input" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} placeholder="Amount" />
-        <input className="input" type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />
+        <DateInput className="input" type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />
         <button className="btn block">Move money</button>
       </form>
     </Sheet>

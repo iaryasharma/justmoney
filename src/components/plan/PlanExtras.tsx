@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { DateInput } from '../ui/DateInput'
 import { Icon, useConfirm, useToast } from '../ui/ui'
 import AdviceCard from '../home/AdviceCard'
 import { formatPrice, monthShort } from '../../lib/core/format'
@@ -108,7 +109,7 @@ export function SinkingSection() {
           <input className="input" autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="What is it (e.g. Car insurance)" />
           <div className="row" style={{ gap: 8 }}>
             <input className="input grow" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} placeholder="Amount" />
-            <input className="input grow" type="month" value={due} onChange={(e) => setDue(e.target.value)} aria-label="Due month" />
+            <DateInput className="input grow" type="month" value={due} onChange={(e) => setDue(e.target.value)} aria-label="Due month" />
           </div>
           <div className="row" style={{ gap: 8 }}><button className="btn sm grow">Add</button><button type="button" className="btn sm secondary" onClick={() => setAdding(false)}>Cancel</button></div>
         </form>

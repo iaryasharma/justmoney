@@ -222,8 +222,8 @@ export default function TransactionDetail({ tx, all, methods, hidden, onClose, o
           <BrandLogo src={merchantLogo(t.paymentReceiver)} size={68} radius={34} alt={t.paymentReceiver}
             fallback={<span className="letter-avatar" style={{ width: 68, height: 68, fontSize: 28, background: categoryColor(t.paymentCategory) }}>{(t.paymentReceiver.trim()[0] ?? '?').toUpperCase()}</span>} />
         </div>
-        <div style={{ fontSize: 19, fontWeight: 700, overflowWrap: 'anywhere' }}>{shownName(t)}</div>
-        <div className="num" style={{ fontSize: 'clamp(32px, 10vw, 40px)', fontWeight: 800, letterSpacing: '-.02em', color: credit ? 'var(--credit)' : undefined }}>
+        <div style={{ fontSize: 19, fontWeight: 600, overflowWrap: 'anywhere' }}>{shownName(t)}</div>
+        <div className="num" style={{ fontSize: 'clamp(32px, 10vw, 40px)', fontWeight: 600, letterSpacing: '-.02em', color: credit ? 'var(--credit)' : undefined }}>
           {credit ? '+' : ''}{money(t.paymentAmount)}
         </div>
         {t.originalCurrency && t.originalAmount && (

@@ -2,7 +2,7 @@
 // Common questions are answered instantly and exactly on the phone; anything else
 // goes to Gemini Nano (on-device) or Gemini cloud with a compact summary of the data.
 import { read, KEYS } from '../core/storage'
-import { aiReady, askGemini } from './ai'
+import { aiReady, askAI } from './ai'
 import { formatPrice, getCurrency, monthShort } from '../core/format'
 import { getCategories } from '../core/data'
 import { accountBalance, isTransferCategory, tracksBalance, UPI_APPS } from '../accounts/accounts'
@@ -228,7 +228,7 @@ export async function ask(question: string): Promise<Answer> {
   }
   if (aiReady()) {
     try {
-      const text = await askGemini(prompt(question, false))
+      const text = await askAI(prompt(question, false))
       if (text) return { text, source: 'gemini' }
     } catch { /* fall through */ }
   }

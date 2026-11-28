@@ -3,7 +3,8 @@ import { isEncryptedBackup, readOwnBackup, restoreFromText } from '../lib/backup
 import { askPassword, PasswordPromptHost } from '../components/backup/BackupPassword'
 import { uid, write, KEYS } from '../lib/core/storage'
 import { FAMILY } from '../lib/core/money'
-import { planFor, PROFESSIONS, type Profession } from '../lib/plan/profession'
+import { planFor, PROFESSIONS, PROFESSION_OPTIONS, type Profession } from '../lib/plan/profession'
+import { SelectField } from '../components/ui/SelectField'
 import { useBackHandler, useToast } from '../components/ui/ui'
 import { Icon, Toggle } from '../components/ui/ui'
 import { CURRENCIES } from '../lib/core/format'
@@ -14,10 +15,10 @@ type Step = 'boot' | 'welcome' | 'profile' | 'permissions'
 const STEPS: Step[] = ['welcome', 'profile', 'permissions']
 
 const BACKDROPS: Record<Step, string> = {
-  boot: 'radial-gradient(circle at 50% 110%, var(--accent) 0%, #06030d 62%)',
-  welcome: 'radial-gradient(circle at 50% 115%, color-mix(in srgb, var(--accent) 45%, #fff) 0%, var(--accent) 20%, color-mix(in srgb, var(--accent-deep) 56%, #000) 46%, color-mix(in srgb, var(--accent-deep) 18%, #000) 68%, #06030d 85%)',
-  profile: 'radial-gradient(circle at 50% 115%, color-mix(in srgb, var(--accent) 55%, #fff) 0%, var(--accent) 20%, color-mix(in srgb, var(--accent-deep) 56%, #000) 48%, color-mix(in srgb, var(--accent-deep) 19%, #000) 70%, #06030d 85%)',
-  permissions: 'radial-gradient(circle at 50% 115%, #e9d5ff 0%, var(--accent) 20%, color-mix(in srgb, var(--accent-deep) 66%, #000) 48%, color-mix(in srgb, var(--accent-deep) 20%, #000) 70%, #06030d 85%)',
+  boot: 'var(--ob-boot, #0b0b0e)',
+  welcome: 'var(--ob-welcome, #0b0b0e)',
+  profile: 'var(--ob-profile, #0b0b0e)',
+  permissions: 'var(--ob-permissions, #0b0b0e)',
 }
 
 const SALARY_CHIPS = [25000, 50000, 80000, 150000]
@@ -94,7 +95,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
       <div className="onboard">
         {step === 'boot' ? (
           <button className="col grow" style={{ alignItems: 'center', justifyContent: 'center', gap: 14 }} onClick={() => setStep('welcome')}>
-            <div style={{ fontSize: 44, animation: 'boot 1.4s cubic-bezier(.2,.9,.3,1) both' }}><b style={{ fontWeight: 800 }}>Just</b>Money</div>
+            <div style={{ fontSize: 44, animation: 'boot 1.4s cubic-bezier(.2,.9,.3,1) both' }}><b style={{ fontWeight: 600 }}>Just</b>Money</div>
             <div style={{ color: 'rgba(255,255,255,.55)', animation: 'fade-in .6s .8s both' }}>Track Expenses in Seconds</div>
             <div className="pulse-dot" style={{ marginTop: 30 }} />
             <style>{'@keyframes boot { from { letter-spacing: .4em; opacity: 0; transform: scale(.9) } }'}</style>
@@ -108,9 +109,9 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
               {step === 'welcome' && (
                 <>
                   <div className="eyebrow">01 · Welcome</div>
-                  <h1 style={{ fontSize: 56, fontWeight: 800, lineHeight: .95, margin: 0, letterSpacing: '-.03em' }}>track<br />expense<br />easy.</h1>
-                  <div className="eyebrow" style={{ color: 'rgba(255,255,255,.7)' }}>In just 3 seconds.</div>
-                  <p className="muted" style={{ margin: 0 }}>Type it, say it, or snap the receipt. One tap. No setup. No spam.</p>
+                  <h1 style={{ fontSize: 44, fontWeight: 500, lineHeight: 1.08, margin: 0, letterSpacing: '-.02em' }}>Your money,<br />on your phone</h1>
+                  <div className="eyebrow" style={{ color: 'rgba(255,255,255,.7)' }}>Entries that fill themselves</div>
+                  <p className="muted" style={{ margin: 0 }}>Reads bank SMS, payment notifications and receipts on this phone, so most entries arrive filled in. No account and no server.</p>
                   {found && (
                     <div className="card pad col" style={{ gap: 8, background: 'rgba(255,255,255,.1)', borderColor: 'rgba(255,255,255,.35)', marginTop: 10 }}>
                       <b>We found a backup</b>
@@ -142,19 +143,14 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
               {step === 'profile' && (
                 <>
                   <div className="eyebrow">02 · You</div>
-                  <h1 style={{ fontSize: 46, fontWeight: 800, lineHeight: .95, margin: 0 }}>tell us<br />a little about you.</h1>
+                  <h1 style={{ fontSize: 40, fontWeight: 500, lineHeight: 1.1, margin: 0, letterSpacing: '-.02em' }}>Tell us a little<br />about you</h1>
                   <div className="row" style={{ gap: 10 }}>
                     <div className="field" style={{ width: 90 }}><label>Age</label><input className="input" inputMode="numeric" value={age} onChange={(e) => setAge(e.target.value.replace(/\D/g, '').slice(0, 3))} placeholder="24" /></div>
                     <div className="field grow"><label>Currency</label><button className="input row between" onClick={() => setPicker(true)}>{currency} <span className="dim small ellipsis">{CURRENCIES.find((c) => c[0] === currency)?.[1]}</span><Icon name="chevronDown" size={18} /></button></div>
                   </div>
                   <div className="field">
                     <label>What do you do?</label>
-                    <div style={{ position: 'relative' }}>
-                      <select className="input" value={prof} aria-label="What do you do?" style={{ paddingRight: 44 }} onChange={(e) => { setProf(e.target.value as Profession); setErr('') }}>
-                        {PROFESSIONS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
-                      </select>
-                      <span style={{ position: 'absolute', right: 14, top: 16, pointerEvents: 'none' }}><Icon name="chevronDown" size={18} /></span>
-                    </div>
+                    <SelectField title="What do you do?" value={prof} options={PROFESSION_OPTIONS} onChange={(k) => { if (k) { setProf(k as Profession); setErr('') } }} />
                     <div className="dim small">{PROFESSIONS.find((x) => x[0] === prof)?.[2]}. The app shows the tools that fit.</div>
                   </div>
                   {earn === 'BUSINESS' ? (
@@ -170,7 +166,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
                   </div>
                   {earn === 'STUDENT'
                     ? <p className="dim small" style={{ margin: 0 }}>What you get each month from family, a scholarship or a part-time job. Pick “varies” if it changes, and set a budget or a monthly saving goal later in the plan, if you want one.</p>
-                    : <p className="dim small" style={{ margin: 0 }}>Without your income, we can't tell if you're spending too much or staying within a safe limit.</p>}
+                    : <p className="dim small" style={{ margin: 0 }}>Without your income, we can't tell if you're spending too much or staying within a safe limit. You can add it later in the planner.</p>}
                   {!noIncome && earn === 'SALARY' && (
                     <div className="field">
                       <label>Money you send to family each month (optional)</label>
@@ -183,19 +179,20 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
                   )}
                   </>}
                   {err && <div className="error-text">{err}</div>}
-                  <button className="btn block" onClick={() => (earn === 'BUSINESS' || earn === 'STUDENT' || noIncome || Number(income) > 0 ? setStep('permissions') : setErr('Enter a valid monthly income'))}>Continue</button>
+                  <button className="btn block" onClick={() => setStep('permissions')}>{earn === 'BUSINESS' || earn === 'STUDENT' || noIncome || Number(income) > 0 ? 'Continue' : 'Skip for now'}</button>
                 </>
               )}
 
               {step === 'permissions' && (
                 <>
                   <div className="eyebrow">03 · Access</div>
-                  <h1 style={{ fontSize: 46, fontWeight: 800, lineHeight: .95, margin: 0 }}>one quick<br />permission, that's all.</h1>
-                  <div className="eyebrow" style={{ color: 'rgba(255,255,255,.7)' }}>So we can actually help.</div>
+                  <h1 style={{ fontSize: 40, fontWeight: 500, lineHeight: 1.1, margin: 0, letterSpacing: '-.02em' }}>One permission<br />to start</h1>
+                  <div className="eyebrow" style={{ color: 'rgba(255,255,255,.7)' }}>Used only on this phone</div>
                   <div className="card pad row">
                     <Icon name="bell" /><div className="grow"><b>Notifications</b><div className="dim small">Only when it actually matters.</div></div>
                     <Toggle on={notif} label="Turn on reminders" onChange={async (v) => setNotif(v ? await requestNotificationPermission() : false)} />
                   </div>
+                  <p className="dim small" style={{ margin: 0, lineHeight: 1.5 }}>Payment capture, which reads bank SMS and payment notifications on this phone to fill entries, is switched on from Home or Settings → Auto-capture payments. Android asks for each permission then, and nothing leaves the phone.</p>
                   <button className="btn block" onClick={finish}>Start tracking</button>
                 </>
               )}

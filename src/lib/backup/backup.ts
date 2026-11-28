@@ -56,7 +56,7 @@ export function buildBackupV2() {
     autoDebitReminders: read(KEYS.autoDebit, null), upiId: read(KEYS.upiId, ''), splitRequestMessage: read(KEYS.splitRequestMessage, ''),
     tax: { annualIncome: read(KEYS.taxIncome, null), deductions: read(KEYS.taxDeductions, null) }, user: read(KEYS.user, null),
     categoryBudgets: read(KEYS.categoryBudgets, {}), recurringRules: read(KEYS.recurringRules, []), savingsGoals: read(KEYS.savingsGoals, []),
-    theme: read(KEYS.theme, 'dark'),
+    theme: read(KEYS.theme, 'dark'), accent: read(KEYS.accent, 'purple'), glow: read(KEYS.glow, true),
     familyMembers: read(KEYS.familyMembers, []), commitments: read(KEYS.commitments, []),
     investments: read(KEYS.investments, []), salary: read(KEYS.salary, null), netWorthHistory: read(KEYS.netWorthHistory, []),
     loans: read(KEYS.loans, []), categoryRules: read(KEYS.categoryRules, []), people: read(KEYS.people, []),
@@ -68,7 +68,7 @@ const MAPPED = new Set<string>([
   KEYS.transactions, KEYS.incomeSources, KEYS.emiPlans, KEYS.reminders, KEYS.splitProjects, KEYS.splitPeople,
   KEYS.splitTransactions, KEYS.splits, KEYS.monthlyBudget, KEYS.creditCardLimit, KEYS.categories, KEYS.notificationPrefs,
   KEYS.paymentMethods, KEYS.autoDebit, KEYS.upiId, KEYS.splitRequestMessage, KEYS.taxIncome, KEYS.taxDeductions,
-  KEYS.user, KEYS.categoryBudgets, KEYS.recurringRules, KEYS.savingsGoals, KEYS.theme, KEYS.familyMembers, KEYS.commitments,
+  KEYS.user, KEYS.categoryBudgets, KEYS.recurringRules, KEYS.savingsGoals, KEYS.theme, KEYS.accent, KEYS.glow, KEYS.familyMembers, KEYS.commitments,
   KEYS.investments, KEYS.salary, KEYS.netWorthHistory, KEYS.loans, KEYS.categoryRules, KEYS.people,
 ])
 
@@ -85,7 +85,7 @@ function normalize(d: Record<string, unknown>) {
     upiId: k[KEYS.upiId], splitRequestMessage: k[KEYS.splitRequestMessage],
     tax: { annualIncome: k[KEYS.taxIncome], deductions: k[KEYS.taxDeductions] },
     user: k[KEYS.user], categoryBudgets: k[KEYS.categoryBudgets], recurringRules: k[KEYS.recurringRules],
-    savingsGoals: k[KEYS.savingsGoals], theme: k[KEYS.theme],
+    savingsGoals: k[KEYS.savingsGoals], theme: k[KEYS.theme], accent: k[KEYS.accent], glow: k[KEYS.glow],
     familyMembers: k[KEYS.familyMembers], commitments: k[KEYS.commitments],
     investments: k[KEYS.investments], salary: k[KEYS.salary], netWorthHistory: k[KEYS.netWorthHistory],
     loans: k[KEYS.loans], categoryRules: k[KEYS.categoryRules], people: k[KEYS.people],
@@ -160,6 +160,8 @@ export function restoreBackup(text: string): { added: number; restoredProfile: b
     write(KEYS.user, d.user)
     if (d.notificationPreferences) write(KEYS.notificationPrefs, d.notificationPreferences)
     if (d.theme) write(KEYS.theme, d.theme)
+    if (typeof d.accent === 'string') write(KEYS.accent, d.accent)
+    if (typeof d.glow === 'boolean') write(KEYS.glow, d.glow)
     write(KEYS.onboardingCompleted, true)
     restoredProfile = true
   }

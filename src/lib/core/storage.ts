@@ -40,6 +40,10 @@ export const KEYS = {
   privacyScreen: '@AppLockPrivacyScreen',
   lastSeenWhatsNew: '@LastSeenWhatsNewVersion',
   geminiKey: '@GeminiApiKey',
+  groqKey: '@GroqApiKey',
+  openrouterKey: '@OpenRouterApiKey',
+  aiProvider: '@AIProvider', // which cloud AI the user's key is for: gemini (default), groq or openrouter
+  aiModels: '@AIModels', // a model name the user typed for a provider, instead of the built-in one
   theme: '@Theme',
   categoryBudgets: '@CategoryBudgets',
   recurringRules: '@RecurringRules',
@@ -101,6 +105,7 @@ export const KEYS = {
   hideOnLaunch: '@HideOnLaunch',
   homeLayout: '@HomeLayout',
   accent: '@Accent',
+  glow: '@AccentGlow', // colour in backgrounds: the accent's glow behind Home, Insights and full-screen pages (on by default)
   autoReport: '@AutoReport',
   coach: '@CoachMarks',
   debtPlan: '@DebtPlan',

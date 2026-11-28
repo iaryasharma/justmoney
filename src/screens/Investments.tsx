@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { DateInput } from '../components/ui/DateInput'
 import { Icon, PageHeader, Sheet, SheetHeader, useConfirm, useToast } from '../components/ui/ui'
 import { useStored, KEYS } from '../lib/core/storage'
 import { formatPrice, toLocalInput } from '../lib/core/format'
@@ -74,13 +75,13 @@ export default function InvestmentsPage({ onBack }: { onBack: () => void }) {
           return (
             <div key={inv.id} className="card pad col" style={{ gap: 8 }}>
               <div className="row">
-                <div style={{ width: 36, height: 36, borderRadius: 12, background: `${meta.color}22`, color: meta.color, display: 'grid', placeItems: 'center', fontSize: 11, fontWeight: 800 }}>{meta.label.slice(0, 3).toUpperCase()}</div>
+                <div style={{ width: 36, height: 36, borderRadius: 12, background: `${meta.color}22`, color: meta.color, display: 'grid', placeItems: 'center', fontSize: 12, fontWeight: 600 }}>{meta.label.slice(0, 3).toUpperCase()}</div>
                 <div className="grow" role={inv.symbol ? 'button' : undefined} onClick={inv.symbol ? () => setChart(inv.id) : undefined}>
-                  <div style={{ fontWeight: 700 }}>{inv.name}</div>
+                  <div style={{ fontWeight: 600 }}>{inv.name}</div>
                   <div className="dim small">{meta.label}{inv.units ? ` · ${+inv.units.toFixed(4)} units` : ''}{inv.rate ? ` · ${inv.rate}%` : ''}{inv.maturityDate ? ` · matures ${new Date(inv.maturityDate).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}` : ''}{pending ? ' · applied, awaiting allotment' : ''}</div>
                 </div>
                 <div style={{ textAlign: 'right' }}>
-                  <div className="num" style={{ fontWeight: 700 }}>{formatPrice(v, { round: true })}</div>
+                  <div className="num" style={{ fontWeight: 600 }}>{formatPrice(v, { round: true })}</div>
                   {!pending && <div className="tiny num" style={{ color: gainColor(g) }}>{pct(inv.invested ? (g / inv.invested) * 100 : 0)}</div>}
                 </div>
               </div>
@@ -106,7 +107,7 @@ export default function InvestmentsPage({ onBack }: { onBack: () => void }) {
                     <button className="chip" style={{ height: 30 }} onClick={() => setSelling(inv)}>{inv.type === 'FD' || inv.type === 'RD' ? 'Close' : 'Sell'}</button>
                   </>
                 )}
-                <button className="dim" aria-label="Delete" onClick={async () => { if (await confirm({ title: `Delete ${inv.name}?`, body: 'This only removes it from the list — nothing is added to your accounts.', confirm: 'Delete', danger: true })) setList(list.filter((x) => x.id !== inv.id)) }}><Icon name="trash" size={16} /></button>
+                <button className="dim" aria-label="Delete" onClick={() => { const prev = list; setList(list.filter((x) => x.id !== inv.id)); toast('Investment deleted', inv.name, { label: 'Undo', onClick: () => setList(prev) }) }}><Icon name="trash" size={16} /></button>
               </div>
             </div>
           )
@@ -190,8 +191,8 @@ function AddInvestmentSheet({ open, onClose, accounts }: { open: boolean; onClos
           <>
             <input className="input" inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value.replace(/[^0-9.]/g, ''))} placeholder="Interest rate % per year" />
             <div className="row">
-              <div className="field grow"><label>Started</label><input className="input" type="date" value={start} onChange={(e) => setStart(e.target.value)} /></div>
-              <div className="field grow"><label>Matures</label><input className="input" type="date" value={maturity} onChange={(e) => setMaturity(e.target.value)} /></div>
+              <div className="field grow"><label>Started</label><DateInput className="input" type="date" value={start} onChange={(e) => setStart(e.target.value)} /></div>
+              <div className="field grow"><label>Matures</label><DateInput className="input" type="date" value={maturity} onChange={(e) => setMaturity(e.target.value)} /></div>
             </div>
           </>
         )}

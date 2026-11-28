@@ -60,12 +60,12 @@ JustMoney is an open-source expense tracker for Android, made for India. It read
 - Reminders and alerts, and a choice of app icons.
 
 **Optional AI**
-- Turn AI on in Settings and use your own Google Gemini API key. Nothing is sent without that consent. The app works fully without it.
+- Turn AI on in Settings and use your own API key from Google Gemini, Groq or OpenRouter (you pick one, and all three have a free tier). Nothing is sent without that consent. The app works fully without it.
 
 ## Privacy and security
 
 - **No server.** JustMoney has no backend, no account system and no analytics. Your transactions, accounts and messages stay on the device.
-- **Few network requests:** live share prices and exchange rates, the update check against GitHub (once a day, and can be turned off), and, if you turn it on, AI requests to Google Gemini with your own key. Links you open yourself, such as a WhatsApp share, are opened by your browser or app.
+- **Few network requests:** live share prices and exchange rates, the update check against GitHub (once a day, and can be turned off), and, if you turn it on, AI requests to the one provider you chose (Google Gemini, Groq or OpenRouter) with your own key. Links you open yourself, such as a WhatsApp share, are opened by your browser or app.
 - **Encrypted storage.** The database values are encrypted with AES-256-GCM. The data key is wrapped by a key that stays in the Android Keystore.
 - **Encrypted backups.** Backups are protected with a password you choose (PBKDF2-SHA256 and AES-256-GCM). Secrets such as the App Lock hash and API keys are never included in a backup.
 - **Narrow message reading.** Only messages from business-style senders that look like a payment are kept. Other messages are ignored and never stored. Message text is not written to logs.

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { Icon, PageHeader, Toggle, useConfirm, useToast } from '../components/ui/ui'
+import { DateInput } from '../components/ui/DateInput'
+import { Icon, PageHeader, Toggle, useToast } from '../components/ui/ui'
 import { getCategories } from '../lib/core/data'
 import { formatPrice, monthShort } from '../lib/core/format'
 import { committedCategories, isIncome, isPersonalSpend } from '../lib/core/money'
@@ -29,7 +30,7 @@ export function PurchasePage({ onBack }: { onBack: () => void }) {
       <div className="card pad col" style={{ gap: 10 }}>
         <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="What are you buying? (optional)" />
         <input className="input" inputMode="decimal" value={price} onChange={(e) => setPrice(num(e.target.value))} placeholder="Price" aria-label="Price" />
-        <div className="field"><label>Buy it by</label><input className="input" type="date" value={by} onChange={(e) => setBy(e.target.value)} /></div>
+        <div className="field"><label>Buy it by</label><DateInput className="input" type="date" value={by} onChange={(e) => setBy(e.target.value)} /></div>
       </div>
       {plan && (
         <>
@@ -89,7 +90,7 @@ export function SalaryPage({ onBack }: { onBack: () => void }) {
       <form className="card pad col" style={{ gap: 10, marginTop: 12 }} onSubmit={(e) => { e.preventDefault(); if (Number(amount) > 0) { addPay(new Date(`${date}T12:00`).getTime(), Number(amount), note.trim() || undefined); setAmount(''); setNote(''); toast('Added to your pay history') } }}>
         <div className="row" style={{ gap: 8 }}>
           <input className="input grow" inputMode="decimal" value={amount} onChange={(e) => setAmount(num(e.target.value))} placeholder="Monthly pay" aria-label="Monthly pay" />
-          <input className="input grow" type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label="From" />
+          <DateInput className="input grow" type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label="From" />
         </div>
         <input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note, e.g. Appraisal, new job (optional)" />
         <button className="btn block" disabled={!(Number(amount) > 0)}>Add</button>
@@ -176,7 +177,7 @@ export function SavingsRulesPage({ onBack }: { onBack: () => void }) {
 export function PresetsPage({ onBack }: { onBack: () => void }) {
   const [presets, setPresets] = useStored<QuickPreset[]>(KEYS.quickPresets, [])
   const [asNote, setAsNote] = useStored<boolean>(KEYS.descriptionAsNote, true)
-  const confirm = useConfirm()
+  const toast = useToast()
   const cats = getCategories()
   const [label, setLabel] = useState('')
   const [amount, setAmount] = useState('')
@@ -203,7 +204,7 @@ export function PresetsPage({ onBack }: { onBack: () => void }) {
             <div key={p.id} className="list-row" style={{ alignItems: 'center' }}>
               <div className="grow"><div>{p.label}</div><div className="dim small">{p.category}</div></div>
               <b className="num">{money(p.amount)}</b>
-              <button className="dim" aria-label={`Delete ${p.label}`} onClick={async () => { if (await confirm({ title: `Remove ${p.label}?`, body: 'Payments you already added with it stay.', confirm: 'Remove' })) setPresets(presets.filter((x) => x.id !== p.id)) }}><Icon name="trash" size={16} /></button>
+              <button className="dim" aria-label={`Delete ${p.label}`} onClick={() => { const prev = presets; setPresets(presets.filter((x) => x.id !== p.id)); toast('Preset removed', p.label, { label: 'Undo', onClick: () => setPresets(prev) }) }}><Icon name="trash" size={16} /></button>
             </div>
           ))}
         </div>

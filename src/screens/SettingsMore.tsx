@@ -271,6 +271,7 @@ export function CustomizeHomePage({ onBack }: { onBack: () => void }) {
   const [layout, setLayout] = useStored<{ hidden: string[] }>(KEYS.homeLayout, { hidden: ['safe'] })
   const [hideOnLaunch, setHideOnLaunch] = useStored<boolean>(KEYS.hideOnLaunch, false)
   const [accent, setAccent] = useStored<string>(KEYS.accent, 'purple')
+  const [glow, setGlow] = useStored<boolean>(KEYS.glow, true)
   const toast = useToast()
   const [appIcon, setAppIcon] = useState('Default')
   const [openGroups, setOpenGroups] = useState<string[]>(['App icon']) // only the default icons are open at first
@@ -283,7 +284,7 @@ export function CustomizeHomePage({ onBack }: { onBack: () => void }) {
       <div className="group-label">Theme</div>
       <div className="card pad">
         <div className="segmented">
-          {(['dark', 'light', 'system'] as const).map((t) => <button key={t} className={theme === t ? 'on' : ''} onClick={() => setTheme(t)}>{t.toUpperCase()}</button>)}
+          {(['dark', 'light', 'system'] as const).map((t) => <button key={t} className={theme === t ? 'on' : ''} onClick={() => setTheme(t)}>{t[0].toUpperCase() + t.slice(1)}</button>)}
         </div>
       </div>
 
@@ -293,15 +294,16 @@ export function CustomizeHomePage({ onBack }: { onBack: () => void }) {
       <div className="group-label">Privacy</div>
       <div className="card"><SwitchRow icon="eyeOff" label="Hide amounts on launch" sub="Tap the eye on Home to reveal them" on={hideOnLaunch} onChange={setHideOnLaunch} /></div>
 
-      <div className="group-label">Accent colour</div>
+      <div className="group-label">Colour</div>
+      <div className="card" style={{ marginBottom: 12 }}><SwitchRow icon="sliders" label="Colour in backgrounds" sub="Your accent as a soft glow behind Home, Insights and full-screen pages" on={glow} onChange={setGlow} /></div>
       <div className="card pad" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(76px, 1fr))', gap: '14px 8px' }} role="radiogroup" aria-label="Accent colour">
         {Object.entries(ACCENTS).map(([id, a]) => (
           <button key={id} role="radio" aria-checked={accent === id} aria-label={a.label} onClick={() => { setAccent(id); applyAccent(id) }}
             style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, background: 'none', padding: 0, color: 'var(--text)' }}>
-            <span style={{ width: 40, height: 40, borderRadius: 20, background: `linear-gradient(145deg, ${a.c}, ${a.deep})`, outline: accent === id ? '3px solid var(--text)' : 'none', outlineOffset: 3, display: 'grid', placeItems: 'center', color: '#fff' }}>
+            <span style={{ width: 40, height: 40, borderRadius: 20, background: a.c, outline: accent === id ? '3px solid var(--text)' : 'none', outlineOffset: 3, display: 'grid', placeItems: 'center', color: '#fff' }}>
               {accent === id && <Icon name="check" size={18} stroke={3} />}
             </span>
-            <span className="tiny" style={{ fontWeight: accent === id ? 700 : 500, textAlign: 'center', lineHeight: 1.2 }}>{a.label}</span>
+            <span className="tiny" style={{ fontWeight: accent === id ? 600 : 400, textAlign: 'center', lineHeight: 1.2 }}>{a.label}</span>
           </button>
         ))}
       </div>

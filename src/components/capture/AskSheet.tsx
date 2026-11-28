@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Icon, Sheet, SheetHeader, Spinner } from '../ui/ui'
 import { ask, type Answer } from '../../lib/capture/ask'
+import { aiProviderLabel } from '../../lib/capture/ai'
 import { Device, isNativeApp } from '../../lib/core/native'
 import { getCurrency } from '../../lib/core/format'
 import { useStored, KEYS } from '../../lib/core/storage'
@@ -15,7 +16,7 @@ const SUGGESTIONS = [
   'Biggest expenses this month',
   'How much did I pay via PhonePe this month?',
 ]
-const SOURCE: Record<Answer['source'], string> = { 'on-device': 'Calculated on your phone', 'gemini-nano': 'Gemini Nano · on-device', gemini: 'Gemini', none: '' }
+const SOURCE: Record<Answer['source'], string> = { 'on-device': 'Calculated on your phone', 'gemini-nano': 'Gemini Nano · on-device', get gemini() { return aiProviderLabel() }, none: '' }
 
 interface Msg { role: 'user' | 'bot'; text: string; source?: Answer['source'] }
 

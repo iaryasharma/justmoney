@@ -1,7 +1,8 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { DateInput } from '../components/ui/DateInput'
 import BrandLogo from '../components/ui/BrandLogo'
 import { merchantLogo } from '../lib/payees/brands'
-import { Icon, PageHeader, Sheet, SheetHeader, Toggle, useConfirm, useToast } from '../components/ui/ui'
+import { Icon, PageHeader, Sheet, SheetHeader, Toggle, useToast } from '../components/ui/ui'
 import { useStored, uid, KEYS } from '../lib/core/storage'
 import { createRecurringRule, effectiveSource } from '../lib/core/data'
 import { BudgetsPage, GoalsPage, RecurringPage } from './PlannerExtras'
@@ -132,30 +133,31 @@ function PlannerHome({ open }: { open: (p: PlannerPage) => void }) {
   const splitBalances = useMemo(() => friendBalances(splitProjects, splitPeople, splitTxns, splitRows), [splitProjects, splitPeople, splitTxns, splitRows])
   const splitNet = splitBalances.filter((b) => b.direction === 'owes-you').reduce((a, b) => a + b.amount, 0) - splitBalances.filter((b) => b.direction === 'you-owe').reduce((a, b) => a + b.amount, 0)
 
+  const [find, setFind] = useState('')
   const tiles: { id: PlannerPage; icon: string; title: string; value: string; color: string }[] = [
     { id: 'split', icon: 'split', title: 'SplitMoney', value: !splitProjects.length ? 'Split a trip or bill' : isSettled(splitNet) ? 'Settled up' : splitNet > 0 ? `+${formatPriceCompact(splitNet)} to you` : `−${formatPriceCompact(-splitNet)} you owe`, color: '#00C7BE' },
-    { id: 'loans', icon: 'repeat', title: 'Loans & IOUs', value: lt.owedToYou || lt.youOwe ? `+${formatPriceCompact(lt.owedToYou)} / −${formatPriceCompact(lt.youOwe)}` : 'Bank or personal loans', color: '#FF375F' },
+    { id: 'loans', icon: 'send', title: 'Loans & IOUs', value: lt.owedToYou || lt.youOwe ? `+${formatPriceCompact(lt.owedToYou)} / −${formatPriceCompact(lt.youOwe)}` : 'Bank or personal loans', color: '#FF375F' },
     { id: 'people', icon: 'users', title: 'People', value: 'Who owes whom, family', color: '#64D2FF' },
     { id: 'bills', icon: 'repeat', title: 'Bills & subscriptions', value: recurring.filter((r) => !r.ended).length || activeEmis.length ? `${recurring.filter((r) => !r.ended).length + activeEmis.length} active` : 'Subscriptions, EMIs, AutoPay', color: '#5856D6' },
     { id: 'calendar', icon: 'calendar', title: 'Calendar', value: 'Bills & spending', color: '#30D158' },
-    { id: 'money', icon: 'users', title: 'Money plan', value: commitments.length ? `${formatPriceCompact(spendableOf(totalIncome, commitments))} spendable` : 'Family & income', color: '#F4A261' },
+    { id: 'money', icon: 'heart', title: 'Money plan', value: commitments.length ? `${formatPriceCompact(spendableOf(totalIncome, commitments))} spendable` : 'Family & income', color: '#F4A261' },
     { id: 'portfolio', icon: 'bars', title: 'Investments', value: investments.filter((i) => !i.closedAt).length ? `${investments.filter((i) => !i.closedAt).length} holding${investments.filter((i) => !i.closedAt).length === 1 ? '' : 's'} · live` : 'Stocks, IPOs, live prices', color: '#5E5CE6' },
     { id: 'plan', icon: 'target', title: 'Spending plan', value: 'Save first, then spend', color: '#30D158' },
     { id: 'purchase', icon: 'bag', title: 'Big purchase', value: 'Save up or EMI?', color: '#FF9F0A' },
-    { id: 'salarylog', icon: 'bars', title: 'Salary & raises', value: 'Pay history, savings rate', color: '#30D158' },
-    { id: 'saverules', icon: 'target', title: 'Savings rules', value: 'Auto-set aside from salary', color: '#64D2FF' },
-    { id: 'ipo', icon: 'target', title: 'IPOs', value: ipoHeld > 0 ? `${formatPriceCompact(ipoHeld)} held` : 'Money blocked, allotments', color: '#FF375F' },
-    { id: 'networth', icon: 'trend', title: 'Net worth', value: investments.length || methods.length ? formatPriceCompact(worth) : 'What you own and owe', color: '#5E5CE6' },
+    { id: 'salarylog', icon: 'receipt', title: 'Salary & raises', value: 'Pay history, savings rate', color: '#30D158' },
+    { id: 'saverules', icon: 'refresh', title: 'Savings rules', value: 'Auto-set aside from salary', color: '#64D2FF' },
+    { id: 'ipo', icon: 'ticket', title: 'IPOs', value: ipoHeld > 0 ? `${formatPriceCompact(ipoHeld)} held` : 'Money blocked, allotments', color: '#FF375F' },
+    { id: 'networth', icon: 'chart', title: 'Net worth', value: investments.length || methods.length ? formatPriceCompact(worth) : 'What you own and owe', color: '#5E5CE6' },
     { id: 'budgets', icon: 'pie', title: 'Budgets', value: budgetCount ? `${budgetCount} categor${budgetCount === 1 ? 'y' : 'ies'}` : 'Set limits', color: '#FF2D55' },
-    { id: 'goals', icon: 'target', title: 'Savings goals', value: goals.length ? `${formatPriceCompact(goalSaved)} saved` : 'Start saving', color: '#30B0C7' },
-    { id: 'income', icon: 'trend', title: 'Income', value: totalIncome ? `${formatPriceCompact(totalIncome)}/mo` : 'Add income', color: '#34C759' },
+    { id: 'goals', icon: 'star', title: 'Savings goals', value: goals.length ? `${formatPriceCompact(goalSaved)} saved` : 'Start saving', color: '#30B0C7' },
+    { id: 'income', icon: 'download', title: 'Income', value: totalIncome ? `${formatPriceCompact(totalIncome)}/mo` : 'Add income', color: '#34C759' },
     { id: 'card', icon: 'card', title: 'Credit card', value: limit ? `${Math.round((ccSpend / limit) * 1000) / 10}% used` : 'Set limit', color: '#0088FF' },
     { id: 'tax', icon: 'percent', title: 'Tax estimator', value: TAX_YEAR, color: '#FFD60A' },
     { id: 'fd', icon: 'calc', title: 'FD & RD', value: 'Calculator', color: '#00C7BE' },
-    { id: 'recap', icon: 'sparkles', title: 'Share your money', value: 'Month or year card', color: 'accent' },
+    { id: 'recap', icon: 'share', title: 'Share your money', value: 'Month or year card', color: 'accent' },
     { id: 'envelopes', icon: 'wallet', title: 'Envelopes', value: envelopes.length ? `${envelopes.length} envelope${envelopes.length === 1 ? '' : 's'}` : '50/30/20 budgets', color: '#00C7BE' },
     { id: 'trips', icon: 'plane', title: 'Trips & events', value: Object.keys(tripMeta).length ? `${Object.keys(tripMeta).length} started` : 'Track by #tag', color: '#5AC8FA' },
-    { id: 'debt', icon: 'trend', title: 'Debt payoff', value: activeEmis.length || lt.youOwe ? 'Plan to debt-free' : 'EMIs & loans', color: '#FF375F' },
+    { id: 'debt', icon: 'minus', title: 'Debt payoff', value: activeEmis.length || lt.youOwe ? 'Plan to debt-free' : 'EMIs & loans', color: '#FF375F' },
     { id: 'methods', icon: 'bank', title: 'Accounts & cards', value: methods.some(tracksBalance) ? `${formatPriceCompact(methods.filter(tracksBalance).reduce((a, m) => a + accountBalance(m, txns), 0))} in bank` : methods.length ? `${methods.length} saved` : 'Add Kotak, UCO…', color: '#BF5AF2' },
   ]
   // a shop owner has no salary tools (customer credit lives under People, shown only for a shop)
@@ -171,13 +173,17 @@ function PlannerHome({ open }: { open: (p: PlannerPage) => void }) {
   return (
     <div className="page glow-page">
       <h1 className="screen-title">Planner</h1>
+      <div className="row" style={{ position: 'relative', marginTop: 12 }}>
+        <span className="muted" style={{ position: 'absolute', left: 16, display: 'flex' }}><Icon name="search" size={18} /></span>
+        <input className="input search-box" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search tools" aria-label="Search planner tools" />
+      </div>
 
       {/* grouped rows, the same as Settings: one icon colour, the status as a grey line, no rainbow of tiles */}
-      {groups.map((g) => (
+      {groups.map((g) => ({ g, rows: byId(g.ids).filter((t) => !find.trim() || `${t.title} ${t.value}`.toLowerCase().includes(find.trim().toLowerCase())) })).filter((x) => x.rows.length).map(({ g, rows }) => (
         <div key={g.title}>
           <div className="group-label">{g.title}</div>
           <div className="card">
-            {byId(g.ids).map((t) => (
+            {rows.map((t) => (
               <button key={t.id} className="list-row" onClick={() => open(t.id)}>
                 <span className="icon-tile" style={{ background: 'var(--glass)' }}><Icon name={t.icon} size={18} /></span>
                 <div className="grow" style={{ minWidth: 0 }}><div>{t.title}</div><div className="dim small ellipsis">{t.value}</div></div>
@@ -187,6 +193,7 @@ function PlannerHome({ open }: { open: (p: PlannerPage) => void }) {
           </div>
         </div>
       ))}
+      {find.trim() && !tiles.some((t) => `${t.title} ${t.value}`.toLowerCase().includes(find.trim().toLowerCase())) && <div className="empty small">Nothing matches “{find}”.</div>}
     </div>
   )
 }
@@ -230,7 +237,7 @@ function IncomePage({ onBack }: { onBack: () => void }) {
 function EmiPage({ onBack }: { onBack: () => void }) {
   const [emis, setEmis] = useStored<EmiPlan[]>(KEYS.emiPlans, [])
   const [open, setOpen] = useState(false)
-  const confirm = useConfirm()
+  const toast = useToast()
   const active = emis.filter((e) => e.paidCount < e.months)
   const remaining = active.reduce((a, e) => a + (e.months - e.paidCount) * e.monthlyAmount, 0)
   const patch = (id: string, p: Partial<EmiPlan>) => setEmis(emis.map((e) => (e.id === id ? { ...e, ...p } : e)))
@@ -249,8 +256,8 @@ function EmiPage({ onBack }: { onBack: () => void }) {
           return (
             <div key={e.id} className="card pad col" style={{ gap: 10 }}>
               <div className="row between">
-                <div><div style={{ fontWeight: 700 }}>{e.name}</div><div className="dim small">{formatPrice(e.monthlyAmount)}/mo · due day {e.dueDay}</div></div>
-                <button className="dim" aria-label="Remove EMI" onClick={async () => { if (await confirm({ title: 'Remove EMI', body: 'Stop tracking this EMI?', confirm: 'Remove', danger: true })) setEmis(emis.filter((x) => x.id !== e.id)) }}><Icon name="trash" size={18} /></button>
+                <div><div style={{ fontWeight: 600 }}>{e.name}</div><div className="dim small">{formatPrice(e.monthlyAmount)}/mo · due day {e.dueDay}</div></div>
+                <button className="dim" aria-label="Remove EMI" onClick={() => { const prev = emis; setEmis(emis.filter((x) => x.id !== e.id)); toast('EMI removed', undefined, { label: 'Undo', onClick: () => setEmis(prev) }) }}><Icon name="trash" size={18} /></button>
               </div>
               <div className="bar"><i style={{ width: `${(paid / e.months) * 100}%`, background: done ? 'var(--toggle)' : '#FF9500' }} /></div>
               <div className="row between small">
@@ -510,8 +517,8 @@ function RecurringGroup({ title, items, prefs, onToggle, tracked, onTrack }: {
         return (
           <div key={r.key} className="card pad col" style={{ gap: 8 }}>
             <div className="row between">
-              <div className="row" style={{ gap: 10 }}><BrandLogo src={merchantLogo(r.receiver)} size={36} radius={10} /><div><div style={{ fontWeight: 700 }}>{r.receiver}</div><div className="dim small">{r.cadence.toLowerCase()} · Seen {r.occurrences}× — detected as recurring</div></div></div>
-              <div style={{ textAlign: 'right' }}><div className="num" style={{ fontWeight: 700 }}>{formatPrice(r.amount)}</div><div className="tiny" style={{ color: daysLeft <= 3 ? 'var(--amber)' : 'var(--text-45)' }}>{daysLeft < 0 ? 'Overdue?' : daysLeft <= 3 ? 'Due soon' : `in ${daysLeft} days`}</div></div>
+              <div className="row" style={{ gap: 10 }}><BrandLogo src={merchantLogo(r.receiver)} size={36} radius={10} /><div><div style={{ fontWeight: 600 }}>{r.receiver}</div><div className="dim small">{r.cadence.toLowerCase()} · Seen {r.occurrences}× — detected as recurring</div></div></div>
+              <div style={{ textAlign: 'right' }}><div className="num" style={{ fontWeight: 600 }}>{formatPrice(r.amount)}</div><div className="tiny" style={{ color: daysLeft <= 3 ? 'var(--amber)' : 'var(--text-45)' }}>{daysLeft < 0 ? 'Overdue?' : daysLeft <= 3 ? 'Due soon' : `in ${daysLeft} days`}</div></div>
             </div>
             <div className="row between small"><span className="muted">Notify me {prefs.leadDays}d before</span><Toggle on={prefs.enabledKeys.includes(r.key)} label={`Notify me before ${r.receiver}`} onChange={(v) => onToggle(r.key, v, daysLeft)} /></div>
             {r.cadence !== 'QUARTERLY' && (tracked(r.receiver)
@@ -627,7 +634,7 @@ function ReminderSheet({ value, onClose, onSave }: { value: PaymentReminder | 'n
         <div className="field"><label>Frequency</label><div className="segmented">{(['DAILY', 'WEEKLY', 'MONTHLY'] as const).map((t) => <button type="button" key={t} className={type === t ? 'on' : ''} onClick={() => setType(t)}>{t[0] + t.slice(1).toLowerCase()}</button>)}</div></div>
         {type === 'WEEKLY' && <div className="field"><label>Day of Week</label><div className="chips">{WEEKDAYS.map((d, i) => <button type="button" key={d} className={`chip${dow === i ? ' on' : ''}`} onClick={() => setDow(i)}>{d.slice(0, 3)}</button>)}</div></div>}
         {type === 'MONTHLY' && <div className="field"><label>Day of Month</label><div className="chips">{Array.from({ length: 31 }, (_, i) => i + 1).map((d) => <button type="button" key={d} className={`chip${dom === d ? ' on' : ''}`} style={{ minWidth: 44, justifyContent: 'center' }} onClick={() => setDom(d)}>{d}</button>)}</div></div>}
-        <div className="field"><label>Time</label><input className="input" type="time" value={time} onChange={(e) => setTime(e.target.value)} /></div>
+        <div className="field"><label>Time</label><DateInput className="input" type="time" value={time} onChange={(e) => setTime(e.target.value)} /></div>
         <button className="btn block">{init ? 'Update reminder' : 'Add reminder'}</button>
       </form>
     </Sheet>

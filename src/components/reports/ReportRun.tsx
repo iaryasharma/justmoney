@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { DateInput } from '../ui/DateInput'
 import { buzz, Icon, Toggle, useToast } from '../ui/ui'
 import { SelectField } from '../ui/SelectField'
 import { Glyph } from '../backup/BackupRun'
@@ -128,8 +129,8 @@ export function ReportRun({ onClose }: { onClose: () => void }) {
             <SelectField title="Month" value={period} options={periodOptions} onChange={(v) => v && setPeriod(v)} searchAbove={30} />
             {period === 'custom' && (
               <div className="row" style={{ gap: 10, marginTop: 10 }}>
-                <input className="input grow" type="date" value={from} onChange={(e) => setFrom(e.target.value)} aria-label="From" />
-                <input className="input grow" type="date" value={to} onChange={(e) => setTo(e.target.value)} aria-label="To" />
+                <DateInput className="input grow" type="date" value={from} onChange={(e) => setFrom(e.target.value)} aria-label="From" />
+                <DateInput className="input grow" type="date" value={to} onChange={(e) => setTo(e.target.value)} aria-label="To" />
               </div>
             )}
             <div className="dim small" style={{ margin: '8px 2px 0' }}>{scope.rows.length ? `${scope.rows.length} transaction${scope.rows.length === 1 ? '' : 's'}` : 'No transactions in this period'}</div>

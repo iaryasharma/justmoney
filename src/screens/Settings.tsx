@@ -5,8 +5,10 @@ import { RestoreRun } from '../components/backup/RestoreRun'
 import { useScrollRestore } from '../lib/core/useScrollRestore'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Icon, PageHeader, Sheet, SheetHeader, Spinner, Toggle, useConfirm, useToast } from '../components/ui/ui'
-import { planFor, PROFESSIONS, professionLabel, professionOf, useProfession, type Profession } from '../lib/plan/profession'
+import { SelectField } from '../components/ui/SelectField'
+import { planFor, PROFESSIONS, PROFESSION_OPTIONS, professionLabel, professionOf, useProfession, type Profession } from '../lib/plan/profession'
 import { getPlanSettings, savePlanSettings } from '../lib/plan/plan'
+import { PROVIDERS, PROVIDER_IDS, type AIProvider } from '../lib/capture/aiProvider'
 import { clearAllQuietly, flushStorage, read, useStored, write, KEYS } from '../lib/core/storage'
 import { withFamily } from '../lib/core/data'
 import { buildBackup, encryptBackup, isNativeApp, readOwnBackup, runAutoBackup } from '../lib/backup/backup'
@@ -42,7 +44,12 @@ export default function Settings({ openPlanner, onWhatsNew }: { openPlanner: (p:
   const [txns] = useStored<Transaction[]>(KEYS.transactions, [])
   const { shop } = useProfession()
   const [aiConsent] = useStored<boolean>(KEYS.aiConsent, false)
-  const [apiKey] = useStored<string>(KEYS.geminiKey, '')
+  const [aiProvider] = useStored<AIProvider>(KEYS.aiProvider, 'gemini')
+  const [gKey] = useStored<string>(KEYS.geminiKey, '')
+  const [qKey] = useStored<string>(KEYS.groqKey, '')
+  const [oKey] = useStored<string>(KEYS.openrouterKey, '')
+  const apiKey = { gemini: gKey, groq: qKey, openrouter: oKey }[aiProvider in PROVIDERS ? aiProvider : 'gemini']
+  const aiName = PROVIDERS[aiProvider in PROVIDERS ? aiProvider : 'gemini'].label
   const [sub, setSub] = useState<Sub>(null)
   const [wiping, setWiping] = useState(false)
   useScrollRestore(sub)
@@ -134,7 +141,7 @@ export default function Settings({ openPlanner, onWhatsNew }: { openPlanner: (p:
 
       <div className="group-label">AI</div>
       <div className="card">
-        <Row icon="sparkles" label={isNativeApp() ? 'AI & assistants' : 'AI processing'} sub={isNativeApp() ? `On-device reader ready${aiConsent && apiKey ? ' · Gemini cloud on' : ''}` : aiConsent && apiKey ? 'On · Google Gemini' : aiConsent ? 'On · add an API key' : 'Off · on-device parsing only'} onClick={() => setSub('ai')} />
+        <Row icon="sparkles" label={isNativeApp() ? 'AI & assistants' : 'AI processing'} sub={isNativeApp() ? `On-device reader ready${aiConsent && apiKey ? ` · ${aiName} cloud on` : ''}` : aiConsent && apiKey ? `On · ${aiName}` : aiConsent ? 'On · add an API key' : 'Off · on-device parsing only'} onClick={() => setSub('ai')} />
       </div>
 
       <div className="group-label">App</div>
@@ -212,12 +219,7 @@ function ProfilePage({ onBack }: { onBack: () => void }) {
         <div className="field"><label>Age</label><input className="input" inputMode="numeric" value={age} onChange={(e) => setAge(e.target.value.replace(/\D/g, ''))} placeholder="optional" /></div>
         <div className="field"><label>Currency</label><button className="input row between" onClick={() => setPicker(true)}>{currency} — {CURRENCIES.find((c) => c[0] === currency)?.[1]}<Icon name="chevronDown" size={18} /></button></div>
         <div className="field"><label>What do you do?</label>
-          <div style={{ position: 'relative' }}>
-            <select className="input" value={prof} aria-label="What do you do?" style={{ paddingRight: 44 }} onChange={(e) => setProf(e.target.value as Profession)}>
-              {PROFESSIONS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
-            </select>
-            <span style={{ position: 'absolute', right: 14, top: 16, pointerEvents: 'none' }}><Icon name="chevronDown" size={18} /></span>
-          </div>
+          <SelectField title="What do you do?" value={prof} options={PROFESSION_OPTIONS} onChange={(k) => k && setProf(k as Profession)} />
           <div className="dim small" style={{ marginTop: 4 }}>{PROFESSIONS.find((x) => x[0] === prof)?.[2]}</div>
           <div className="dim tiny" style={{ lineHeight: 1.5 }}>Settings and the planner show what fits. A business owner sees shop payouts and customer credit; an employee sees salary tools; a student sees an allowance and an optional budget.</div>
         </div>
@@ -431,7 +433,7 @@ function SecurityPage({ onBack }: { onBack: () => void }) {
     <div className="page">
       <PageHeader title="Security" onBack={onBack} />
 
-      <button className="card pad row" style={{ width: '100%', gap: 14, textAlign: 'left', background: 'linear-gradient(135deg, color-mix(in srgb, var(--accent) 35%, transparent), color-mix(in srgb, color-mix(in srgb, var(--accent-deep) 56%, #000) 35%, transparent))', borderColor: 'color-mix(in srgb, color-mix(in srgb, var(--accent) 45%, #fff) 35%, transparent)' }} onClick={() => setScan(true)} aria-label="Run a quick security check">
+      <button className="card pad row" style={{ width: '100%', gap: 14, textAlign: 'left' }} onClick={() => setScan(true)} aria-label="Run a quick security check">
         <span className="circle-icon" style={{ background: 'rgba(255,255,255,.14)', color: '#fff', flex: 'none' }}><Icon name="lock" size={24} /></span>
         <span className="grow" style={{ minWidth: 0 }}>
           <b style={{ display: 'block', fontSize: 17 }}>Quick security check</b>
@@ -515,11 +517,35 @@ function SetPinSheet({ open, onClose, onSet }: { open: boolean; onClose: () => v
 }
 
 /* ---------- AI ---------- */
+/** The key (and an optional model name) for one cloud AI provider. Keys stay on this phone and are never in a backup. */
+function AIKeyForm({ provider }: { provider: AIProvider }) {
+  const info = PROVIDERS[provider]
+  const [key, setKey] = useStored<string>(info.keyKey, '')
+  const [models, setModels] = useStored<Record<string, string>>(KEYS.aiModels, {})
+  const [draft, setDraft] = useState(key)
+  const [model, setModel] = useState(models[provider] ?? '')
+  const [show, setShow] = useState(false)
+  const toast = useToast()
+  return (
+    <>
+      <div className="section-label">{info.label} API key</div>
+      <form className="col" onSubmit={(e) => { e.preventDefault(); setKey(draft.trim()); setModels({ ...models, [provider]: model.trim() }); toast(draft.trim() ? 'API key saved' : 'API key removed') }}>
+        <div className="row" style={{ position: 'relative' }}>
+          <input className="input" type={show ? 'text' : 'password'} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={info.keyHint} autoComplete="off" aria-label={`${info.label} API key`} />
+          <button type="button" onClick={async () => { if (show || (await requireAuth('Show your AI key'))) setShow(!show) }} style={{ position: 'absolute', right: 14 }} aria-label="Toggle visibility"><Icon name={show ? 'eyeOff' : 'eye'} size={20} /></button>
+        </div>
+        <div className="field"><label>Model (optional)</label><input className="input" value={model} onChange={(e) => setModel(e.target.value)} placeholder={info.model} autoComplete="off" autoCapitalize="none" /></div>
+        <button className="btn block">Save</button>
+      </form>
+      <p className="dim small" style={{ lineHeight: 1.5 }}>Get a free key at <a className="link" href={info.getKeyUrl} target="_blank" rel="noreferrer">{info.getKeyUrl.replace('https://', '')}</a>. The key is stored only on this device and is never included in a backup. Leave the model empty to use {info.model}, or type another one if it stops working.</p>
+    </>
+  )
+}
+
 function AIPage({ onBack }: { onBack: () => void }) {
   const [consent, setConsent] = useStored<boolean>(KEYS.aiConsent, false)
-  const [key, setKey] = useStored<string>(KEYS.geminiKey, '')
-  const [draft, setDraft] = useState(key)
-  const [show, setShow] = useState(false)
+  const [providerRaw, setProvider] = useStored<AIProvider>(KEYS.aiProvider, 'gemini')
+  const provider: AIProvider = providerRaw in PROVIDERS ? providerRaw : 'gemini'
   const confirm = useConfirm()
   const toast = useToast()
   const native = isNativeApp()
@@ -556,21 +582,18 @@ function AIPage({ onBack }: { onBack: () => void }) {
           <div className="section-label">Cloud AI (optional)</div>
         </>
       )}
-      <div className="card"><div className="list-row"><Icon name="sparkles" /><div className="grow"><div>{native ? 'Google Gemini (cloud)' : 'AI processing'}</div><div className="dim small">{native ? 'Fallback for hard images, plus AI insights & statement import' : 'Smarter parsing, receipt reading, statement import & insights'}</div></div>
+      <div className="card"><div className="list-row"><Icon name="sparkles" /><div className="grow"><div>{native ? `${PROVIDERS[provider].label} (cloud)` : 'AI processing'}</div><div className="dim small">{native ? 'Fallback for hard images, plus AI insights & statement import' : 'Smarter parsing, receipt reading, statement import & insights'}</div></div>
         <Toggle on={consent} label="Allow cloud AI" onChange={async (v) => {
           if (v) {
-            if (await confirm({ title: 'Turn on AI processing?', body: 'JustMoney will send the text you type, receipt images, and statement contents directly from your device to Google Gemini using your API key, to extract transactions and generate spending insights. Nothing goes to JustMoney servers — there are none.', confirm: 'Allow' })) setConsent(true)
+            if (await confirm({ title: 'Turn on AI processing?', body: `JustMoney will send the text you type, receipt images, and statement contents directly from your device to ${PROVIDERS[provider].label} using your own API key, to extract transactions and generate spending insights. Nothing goes to JustMoney servers — there are none.`, confirm: 'Allow' })) setConsent(true)
           } else if (await confirm({ title: 'Turn off AI processing?', body: 'Receipt reading and AI insights will stop working. Typed entries and PDF statements will use on-device parsing.', confirm: 'Turn off', danger: true })) setConsent(false)
         }} /></div></div>
-      <div className="section-label">Gemini API key</div>
-      <form className="col" onSubmit={(e) => { e.preventDefault(); setKey(draft.trim()); toast(draft.trim() ? 'API key saved' : 'API key removed') }}>
-        <div className="row" style={{ position: 'relative' }}>
-          <input className="input" type={show ? 'text' : 'password'} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="AIza…" autoComplete="off" />
-          <button type="button" onClick={async () => { if (show || (await requireAuth('Show your AI key'))) setShow(!show) }} style={{ position: 'absolute', right: 14 }} aria-label="Toggle visibility"><Icon name={show ? 'eyeOff' : 'eye'} size={20} /></button>
-        </div>
-        <button className="btn block">Save key</button>
-      </form>
-      <p className="dim small" style={{ lineHeight: 1.5 }}>Get a free key at <a className="link" href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">aistudio.google.com/apikey</a>. The key is stored only on this device.</p>
+      <div className="section-label">Cloud AI provider</div>
+      <div className="card pad"><div className="segmented" role="radiogroup" aria-label="Cloud AI provider">
+        {PROVIDER_IDS.map((id) => <button key={id} role="radio" aria-checked={provider === id} className={provider === id ? 'on' : ''} onClick={() => setProvider(id)}>{id === 'openrouter' ? 'OpenRouter' : PROVIDERS[id].label.replace('Google ', '')}</button>)}
+      </div></div>
+      <p className="dim small" style={{ lineHeight: 1.5 }}>All three have a free tier. Use your own key from the one you pick. Only that provider is called.</p>
+      <AIKeyForm key={provider} provider={provider} />
       {native && <AssistantHelp />}
     </div>
   )
