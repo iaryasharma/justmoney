@@ -16,6 +16,24 @@ export function formatPrice(amount: number, opts: { round?: boolean; currency?: 
   }
 }
 
+/** A whole-rupee price ("₹1,250"): the form every list, card and chart uses. */
+export const formatRound = (amount: number) => formatPrice(amount, { round: true })
+
+/** "swiggy order" / "SWIGGY ORDER" → "Swiggy Order". */
+export const titleCase = (s: string) => s.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())
+
+/** Title case only for text that is all capitals or all lower case (a bank's SHOUTING); a name already written with care is kept as it is. */
+export const smartTitle = (s: string) => (s === s.toUpperCase() || s === s.toLowerCase() ? titleCase(s) : s)
+
+/** "1,250.50" → 1250.5. */
+export const parseAmount = (s: string) => Number(s.replace(/,/g, ''))
+
+/** "1 entry", "2 entries": the count with the right word. Pass the plural when it is not just an "s". */
+export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
+
+/** True when both times fall on the same calendar day (local time). */
+export const sameDay = (a: number | Date, b: number | Date) => new Date(a).toDateString() === new Date(b).toDateString()
+
 export function currencySymbol(currency = getCurrency()) {
   try {
     return new Intl.NumberFormat(localeFor(currency), { style: 'currency', currency })

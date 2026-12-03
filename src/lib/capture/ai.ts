@@ -224,6 +224,7 @@ const FAMILY_WHO = /\b(mom|mum|mummy|mother|maa|amma|dad|daddy|papa|father|appa|
 
 const KEYWORDS: [string, RegExp][] = [
   ['Entertainment', /netflix|prime\s?video|amazon\s?prime|\bprime\b|hotstar|crunchy\s?roll|you\s?tube|apple\s?music|bookmyshow|book\s?my\s?show|\bpvr\b|\binox\b|cinepolis|cinema|movie|theatre|theater|concert|\bshow\s?tickets?\b|comedy\s?show|district\.in|insider\.in|amusement|wonderla|imagica|bowling|arcade/i],
+  ['Education', /\bschool\b|tuition|coaching|\bcollege\b|universit|\bexam\s?fees?\b|\bcourse\b|udemy|coursera|byju|unacademy|vedantu|textbook|notebooks?\b|stationery|\bfees\b/i],
   ['Fitness', /\bgym\b|gyms?\b|fitness|workout|crossfit|zumba|pilates|\byoga\b|prot(?:ei|ie)n|\bwhey\b|creatine|bcaa|pre-?workout|mass\s?gainer|muscleblaze|myprotein|healthkart|optimum\s?nutrition|cult\.?\s?fit|anytime\s?fitness|gold'?s\s?gym|dumbbell|treadmill|supplements?\b/i],
   ['Snacks', /snack|chips|namkeen|biscuit|cookie|samosa|vada\s?pav|pani\s?puri|golgappa|bhel|maggi|haldiram|bikaner|lays|kurkure|bingo|ice\s?cream|chocolate|cadbury|candy|popcorn|chaat|bakery|\bchai\b|\btea\b|tea\s?stall|juice|kulfi|waffle|wafer/i],
   ['Food', /\btoing\b|chaayos|cafe\s?coffee\s?day|\bccd\b|wendy|bikaner\s?wala|burger\s?singh|burger\s?king|swiggy|zomato|savana|brown\s?sugar|dosaka|restaurant|cafe|coffee|starbucks|pizza|burger|lunch|dinner|breakfast|food|domino|kfc|mcdonald/i],

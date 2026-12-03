@@ -13,14 +13,14 @@ const ocr = (rows: [string, number?][]): OcrResult => {
 const paytm = ocr([
   ['Paytm'], ['Money Sent Successfully', 40], ['₹5', 120], ['Rupees Five Only'], ['Money Transfer'],
   ['To: Samarth Kailash'], ['Magar'], ['UPI ID:'], ['******9501@kotakbank'],
-  ['From: Arya Sharma'], ['UPI ID: testuser@ptyes'], ['Kotak Mahindra Bank - 1045'],
+  ['From: Test Sender'], ['UPI ID: testuser@ptyes'], ['Kotak Mahindra Bank - 1045'],
   ['UPI Ref No: 617128229511'], ['08:22 PM, 30 Oct 2026'], ['Powered by UPI YES BANK'],
 ])
 const gpay = ocr([
   ['B'], ['To Blinkit', 40], ['₹274', 120], ['Blinkit Payment'], ['Completed'], ['14 May 2026, 9:06 am'],
   ['UCO Bank 6469'], ['Payment of ₹274 completed'], ["Receiver's bank has confirmed deposit"], ['of money to Blinkit\'s bank account'],
   ['UPI transaction ID'], ['613485823916'], ['To: Blinkit'], ['••••nkit@ptybl'],
-  ['From: ARYA SHARMA (UCO Bank)'], ['••••1897@okicici on Google Pay'], ['Google transaction ID'], ['CICAgOjnyrPVNw'], ['POWERED BY UPI'], ['Google Pay'],
+  ['From: TEST SENDER (UCO Bank)'], ['••••1897@okicici on Google Pay'], ['Google transaction ID'], ['CICAgOjnyrPVNw'], ['POWERED BY UPI'], ['Google Pay'],
 ])
 const phonepe = ocr([
   ['Transaction Successful', 40], ['12:15 pm on 21 Aug 2026'], ['Paid to'], ['MOHALLATECHPRIVATELIMITED', 40], ['₹1', 60], ['AUTOPAY'],

@@ -9,6 +9,7 @@ import { APP_MARKERS, BANKS, getAccounts } from '../accounts/accounts'
 import { merchantBrand } from '../payees/brands'
 import { getCategories } from '../core/data'
 import type { PaymentMethod, PaymentSource, Transaction } from '../core/types'
+import { titleCase } from '../core/format'
 
 /* ---------- amount ---------- */
 
@@ -170,7 +171,6 @@ export function findSource(text: string, methods: PaymentMethod[] = getAccounts(
 
 const FILLER = new Set(['paid', 'pay', 'paying', 'spent', 'spend', 'spending', 'to', 'for', 'at', 'on', 'from', 'via', 'using', 'with', 'by', 'through', 'my', 'the', 'a', 'an', 'of', 'in', 'and', 'it', 'was', 'is', 'i', 'me', 'just', 'today', 'yesterday', 'now', 'rs', 'rupees', 'rupee', 'inr', 'bucks', 'rupaye', 'got', 'bought', 'buy', 'purchase', 'purchased', 'ordered', 'order', 'took', 'cost', 'costs', 'amount', 'bill', 'payment', 'transaction'])
 const key = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
-const title = (s: string) => s.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())
 
 interface History { receivers: Map<string, { name: string; cats: Map<string, number> }>; words: Map<string, Map<string, number>>; total: Map<string, number> }
 let cache: { n: number; first: string; h: History } | null = null
@@ -274,8 +274,8 @@ export function understand(text: string, guess: (s: string) => string, txns: Tra
     // "to Ramesh", "at the corner shop": a name after a preposition; else a short leftover phrase
     const m = rest.match(/\b(?:to|at|from)\s+([A-Za-z][A-Za-z0-9&'.\- ]{1,30})/i)?.[1]?.split(/\s+(?:for|at|on|via|using|by|with|today|yesterday)\b/i)[0]?.trim()
     const named = m && key(m).split(' ').filter((w) => !FILLER.has(w)).join(' ')
-    if (named) { merchant = title(named); from = 'named' }
-    else if (ctxWords.length && ctxWords.length <= 3) { merchant = title(ctxWords.join(' ')); from = 'leftover' }
+    if (named) { merchant = titleCase(named); from = 'named' }
+    else if (ctxWords.length && ctxWords.length <= 3) { merchant = titleCase(ctxWords.join(' ')); from = 'leftover' }
   }
 
   // category: what this merchant was filed under; else what the other words mean to this user; else the built-in keywords

@@ -2,24 +2,24 @@
 // transactions. One payment often produces two notifications (the UPI app's and the
 // bank's SMS); those are merged into one transaction carrying both app and account.
 import { parseScreenshot } from './screenshot'
+import { completionPatch, findSamePayment, WINDOW, type SeenKind } from './samePayment'
 import { activeHoldIds, parseHold, recordHold } from '../accounts/holds'
 import { endsMandate, isAutopaySetup, recordAutoPay } from '../plan/autopay'
 import { read, write, KEYS } from '../core/storage'
 import { addTransaction, isBlockEvent, isPromoOrFuture, updateTransaction } from '../core/data'
 import { localParseTransaction } from './ai'
 import { looksLikeBankSms, parseBankSms, refOf } from './sms'
-import { detectUpiApp, enrichFromText } from '../accounts/accounts'
+import { bankFromSender, detectUpiApp, enrichFromText } from '../accounts/accounts'
 import { guessIncomeCategory } from '../core/money'
-import { BUSINESS, isMerchantApp, isMerchantReceipt, merchantAppOfPackage, reconcileSettlements } from '../payees/merchant'
+import { BUSINESS, isMerchantApp, merchantAppOfPackage, reconcileSettlements } from '../payees/merchant'
 import { Capture, isNativeApp } from '../core/native'
-import { GENERIC_PAYEE, isUnnamed } from '../payees/payeeGuess'
-import { normName } from '../payees/peopleMatch'
+import { isUnnamed } from '../payees/payeeGuess'
 import { clearNudges, settlePart, splitPaybackFrom } from '../split/splitPlus'
 import { SPLIT } from '../accounts/accounts'
 import type { SplitPerson, SplitProject, SplitRow, SplitTxn } from '../split/split'
 import { alertOn } from '../notify/alerts'
 import { notifyNow } from '../notify/nativeNotify'
-import { formatPrice } from '../core/format'
+import { formatPrice, sameDay, smartTitle } from '../core/format'
 import type { CapturedNotification, Hold, NewTransaction, Transaction } from '../core/types'
 
 /** Package → app label for the apps people pay with. Unknown packages still work (bank SMS etc.). */
@@ -44,7 +44,7 @@ const BANK_APP = /(kotak|kbank|sbi|yono|hdfc|icici|imobile|axis|uco|pnb|bob|baro
 const CUR = String.raw`(?:₹|rs\.?|inr)\s?`
 const AMT = String.raw`([0-9][0-9,]*(?:\.[0-9]{1,2})?)`
 const NAME = String.raw`([A-Za-z0-9][A-Za-z0-9 &.'@_-]{1,40}?)`
-const END = String.raw`(?=\s+(?:using|via|from|on|is|was|has|successfully|with|through|ref|upi)\b|[.,!\n|]|$)`
+const END = String.raw`(?=\s+(?:using|via|from|on|in|is|was|has|successfully|with|through|ref|upi)\b|[.,!\n|]|$)`
 
 const PATTERNS: { re: RegExp; type: 'DEBIT' | 'CREDIT'; amt: number; who: number }[] = [
   { re: new RegExp(String.raw`(?:you\s+)?(?:paid|sent|payment of)\s+${CUR}${AMT}\s+(?:successfully\s+)?(?:to|at)\s+${NAME}${END}`, 'i'), type: 'DEBIT', amt: 1, who: 2 },
@@ -63,7 +63,6 @@ const SALE_PATTERNS: { re: RegExp; amt: number; who: number }[] = [
 /** A business app telling you it paid its balance out to the bank: the bank's own credit is the record of that. */
 const PAYOUT_NOTICE = /settle|payout|(?:credited|transferred|sent)\s+to\s+(?:your\s+)?(?:bank|a\/c|account)/i
 
-const title = (s: string) => (s === s.toUpperCase() || s === s.toLowerCase() ? s.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()) : s)
 
 /**
  * A payment-success screen read by the screen service (PaymentScreenService): the lines of text on the screen, top to bottom.
@@ -108,7 +107,7 @@ export function parsePaymentNotification(n: Pick<CapturedNotification, 'pkg' | '
       if (!m) continue
       const amount = Number(m[p.amt].replace(/,/g, ''))
       if (!(amount > 0)) continue
-      tx = { paymentAmount: amount, paymentType: 'CREDIT', paymentReceiver: m[p.who] ? title(m[p.who].trim().replace(/\s+/g, ' ')) : 'Customer payment', paymentCategory: BUSINESS }
+      tx = { paymentAmount: amount, paymentType: 'CREDIT', paymentReceiver: m[p.who] ? smartTitle(m[p.who].trim().replace(/\s+/g, ' ')) : 'Customer payment', paymentCategory: BUSINESS }
       break
     }
   }
@@ -116,7 +115,7 @@ export function parsePaymentNotification(n: Pick<CapturedNotification, 'pkg' | '
     const m = all.match(p.re)
     if (!m) continue
     const amount = Number(m[p.amt].replace(/,/g, ''))
-    const who = title(m[p.who].trim().replace(/\s+/g, ' '))
+    const who = smartTitle(m[p.who].trim().replace(/\s+/g, ' '))
     if (!(amount > 0) || !who) continue
     tx = {
       paymentAmount: amount, paymentType: p.type, paymentReceiver: who,
@@ -135,29 +134,9 @@ export function parsePaymentNotification(n: Pick<CapturedNotification, 'pkg' | '
   }
   // a message that only gives the date (Kotak: "on 24-10-26") and arrives on a later day keeps its own date, not the day it was read
   const msgDay = tx.timestamp !== undefined && !sameDay(tx.timestamp, n.ts)
-  return { ...enrichFromText(tx, all), paymentApp: tx.paymentApp ?? app ?? undefined, ref: tx.ref ?? refOf(all), timestamp: msgDay ? tx.timestamp : n.ts, ...(msgDay ? { timeUnknown: true } : {}), autoCaptured: true, note: undefined }
-}
-
-const sameDay = (a: number, b: number) => new Date(a).toDateString() === new Date(b).toDateString()
-const WINDOW = 15 * 60000
-
-/** Same amount and direction within 15 minutes = the same payment seen twice. */
-function findSamePayment(list: Transaction[], t: NewTransaction & { timestamp: number }, window = WINDOW) {
-  // the bank's reference number settles it: the same number is the same payment, a different one is not
-  if (t.ref) { const byRef = list.find((x) => x.ref === t.ref); if (byRef) return byRef }
-  const sale = isMerchantApp(t.paymentApp) && t.paymentType === 'CREDIT'
-  const named = (s?: string) => !!s && !GENERIC_PAYEE.test(s.trim())
-  const kind = (x: { seenIn?: ('screen' | 'bank')[] }) => x.seenIn?.[0]
-  return list.find((x) => !(x.ref && t.ref) && x.paymentAmount === t.paymentAmount && x.paymentType === t.paymentType
-    // a message that only gives the date (UCO, read the next morning) is the same payment any time that day
-    && (x.timeUnknown || t.timeUnknown ? sameDay(x.timestamp, t.timestamp) : Math.abs(x.timestamp - t.timestamp) <= window)
-    // two sales of the same amount a few minutes apart are two customers, not one payment seen twice
-    && !(sale && isMerchantReceipt(x))
-    // different accounts are different payments (₹40 from UCO and ₹40 from Kotak), and so are two named, different payees
-    && !(x.paymentMethodId && t.paymentMethodId && x.paymentMethodId !== t.paymentMethodId)
-    && !(named(x.rawReceiver ?? x.paymentReceiver) && named(t.paymentReceiver) && normName(x.rawReceiver ?? x.paymentReceiver) !== normName(t.paymentReceiver) && normName(x.paymentReceiver) !== normName(t.paymentReceiver))
-    // the same source reporting the same amount twice (two UCO messages) is two payments: one source never repeats itself
-    && !(kind(x) && kind(t) === kind(x) && x.paymentMethodId === t.paymentMethodId && (x.paymentApp ?? '') === (t.paymentApp ?? '')))
+  const enriched = enrichFromText(tx, all)
+  const bank = enriched.bank ?? (n.pkg.startsWith('sms:') ? bankFromSender(n.pkg) ?? bankFromSender(n.title ?? '') : null) ?? undefined
+  return { ...enriched, bank, paymentApp: tx.paymentApp ?? app ?? undefined, ref: tx.ref ?? refOf(all), timestamp: msgDay ? tx.timestamp : n.ts, ...(msgDay ? { timeUnknown: true } : {}), autoCaptured: true, note: undefined }
 }
 
 /** The last notifications seen: which app sent them and whether they were read. Shown in Diagnostics, to check a new app is recognised. No message text is kept. */
@@ -237,27 +216,13 @@ export function autoSettleSplit(txId: string): boolean {
  * The same payment seen from another side (the bank's message, then the receipt screenshot with the payee's name): finds the entry already
  * saved and fills in what it was missing, instead of adding a second one. Returns that entry, or null when this is a new payment.
  */
-export function mergeIntoExisting(tx: NewTransaction & { timestamp: number }, kind: 'screen' | 'bank', window = WINDOW): Transaction | null {
+export function mergeIntoExisting(tx: NewTransaction & { timestamp: number }, kind: SeenKind, window = WINDOW): Transaction | null {
   const existing = findSamePayment(read<Transaction[]>(KEYS.transactions, []), tx, window)
   if (!existing) return null
-  {
-    {
-      // Fill in what the other notification knew (app from the UPI app, account from the bank).
-      const patch: Partial<Transaction> = {}
-      // the bank's message came first and only knows the bank: the app you paid with (Paytm, PhonePe...) replaces a blank or generic label
-      if ((!existing.paymentApp || existing.paymentApp === 'Bank app' || existing.paymentApp === 'Other') && tx.paymentApp && tx.paymentApp !== 'Bank app') patch.paymentApp = tx.paymentApp
-      // the shop app and the bank both reported it: the sale was paid straight into the bank
-      if (isMerchantApp(tx.paymentApp) && tx.paymentType === 'CREDIT') { patch.paymentApp = tx.paymentApp; patch.paymentCategory = BUSINESS }
-      if (!existing.paymentMethodId && tx.paymentMethodId) patch.paymentMethodId = tx.paymentMethodId
-      if (!existing.ref && tx.ref) patch.ref = tx.ref
-      // the other source saw the same payment: the screen and the bank agree
-      if (!(existing.seenIn ?? []).includes(kind)) patch.seenIn = [...(existing.seenIn ?? []), kind]
-      // the payee's real name (from Paytm, PhonePe...) replaces a nameless bank label, or a name the app only guessed for one
-      const nameless = GENERIC_PAYEE.test(existing.paymentReceiver) || (!!existing.rawReceiver && GENERIC_PAYEE.test(existing.rawReceiver))
-      if (nameless && tx.paymentReceiver && !GENERIC_PAYEE.test(tx.paymentReceiver)) { patch.paymentReceiver = tx.paymentReceiver; patch.rawReceiver = undefined }
-      if (Object.keys(patch).length) updateTransaction(existing.id, patch)
-    }
-  }
+  const patch = completionPatch(existing, tx, kind)
+  // the shop app and the bank both reported it: the sale was paid straight into the bank
+  if (isMerchantApp(tx.paymentApp) && tx.paymentType === 'CREDIT') { patch.paymentApp = tx.paymentApp; patch.paymentCategory = BUSINESS }
+  if (Object.keys(patch).length) updateTransaction(existing.id, patch)
   return existing
 }
 

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Icon, PageHeader, Sheet, SheetHeader } from '../components/ui/ui'
 import { useStored, KEYS } from '../lib/core/storage'
 import { categoryColor, categoryIcon, tagsOf } from '../lib/core/data'
-import { formatPrice, monthShort } from '../lib/core/format'
+import { formatPrice, monthShort, plural, sameDay } from '../lib/core/format'
 import { setPendingSplit } from '../lib/split/splitHandoff'
 import type { Transaction } from '../lib/core/types'
 import type { PlannerPage } from './Planner'
@@ -13,7 +13,7 @@ type TripMeta = Record<string, { budget?: number }>
 const dateRange = (a: number, b: number) => {
   const x = new Date(a), y = new Date(b)
   const f = (d: Date) => `${d.getDate()} ${monthShort(d.getMonth())}`
-  return x.toDateString() === y.toDateString() ? f(x) : `${f(x)} – ${f(y)}`
+  return sameDay(x, y) ? f(x) : `${f(x)} – ${f(y)}`
 }
 
 /** Planner page: everything tagged with the same #tag (a trip, an event) added up. */
@@ -57,7 +57,7 @@ export default function TripsPage({ onBack, open }: { onBack: () => void; open: 
                 <div className="row between">
                   <span className="row" style={{ gap: 10 }}>
                     <span className="icon-tile" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}><Icon name="plane" size={20} /></span>
-                    <span><b>{t.tag}</b><span className="dim small" style={{ display: 'block' }}>{t.list.length ? `${t.list.length} entries · ${dateRange(t.first, t.last)}` : 'No entries yet'}</span></span>
+                    <span><b>{t.tag}</b><span className="dim small" style={{ display: 'block' }}>{t.list.length ? `${plural(t.list.length, 'entry', 'entries')} · ${dateRange(t.first, t.last)}` : 'No entries yet'}</span></span>
                   </span>
                   <b className="num" style={{ fontSize: 18 }}>{formatPrice(t.total, { round: true })}</b>
                 </div>

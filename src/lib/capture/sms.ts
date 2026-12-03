@@ -3,8 +3,9 @@ import { recordHold } from '../accounts/holds'
 import { guessCategory } from './ai'
 import { buildVendorCategoryMap, isBlockEvent, isPromoOrFuture } from '../core/data'
 import { guessIncomeCategory } from '../core/money'
-import { detectAccount } from '../accounts/accounts'
+import { detectAccount, ownBank } from '../accounts/accounts'
 import type { NewTransaction, PaymentSource } from '../core/types'
+import { smartTitle } from '../core/format'
 
 // "Rs.250", "INR 250", "₹250", and the way SBI writes it with no currency sign at all: "debited by 340.0"
 const AMOUNT = /(?:(?:rs\.?:?|inr|₹)\s*|(?<=(?:debited|credited)\s+(?:by|with|for)\s+))([\d,]+(?:\.\d{1,2})?)/i
@@ -20,14 +21,15 @@ const MONTHS = 'janfebmaraprmayjunjulaugsepoctnovdec'
  */
 const MASKED_ACCOUNT = /\b(?:a\/c|acc?t?|account|card|cc|dc)\b[^.\n]{0,30}?[x*•]+\s?-?\d{2,}|[x*•]{2,}\s?\d{3,}\b|\bending\s+(?:with\s+|in\s+)?\d{4}\b|\bbank\s*[-–]\s*\d{4}\b|\ba\/c\s*(?:no\.?\s*)?\d{4,}/i
 const BALANCE = /\bavl\.?\s*(?:bal|lmt|limit)|\bavailable\s+(?:bal(?:ance)?|limit)|\b(?:a\/c|account)\s+bal(?:ance)?\b/i
-export const hasTxnEvidence = (msg: string) => MASKED_ACCOUNT.test(msg) || BALANCE.test(msg) || !!refOf(msg)
+// a full UPI id (name@bank) is as good as a reference: "debited from your a/c to ramesh@okaxis". An e-mail address (name@site.com) is not one.
+const UPI_ID = /(?<![\w.-])[\w.-]{2,}@[a-z][a-z0-9]{1,}\b(?!\.[a-z])/i
+export const hasTxnEvidence = (msg: string) => MASKED_ACCOUNT.test(msg) || BALANCE.test(msg) || !!refOf(msg) || UPI_ID.test(msg)
 
 /** True when the text reads like one or more bank alerts rather than a typed note. */
 export function looksLikeBankSms(text: string) {
   return AMOUNT.test(text) && BANKISH.test(text) && (DEBIT.test(text) || CREDIT.test(text)) && hasTxnEvidence(text)
 }
 
-const titleCase = (s: string) => s.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())
 
 function cleanMerchant(raw: string) {
   let m = raw.trim()
@@ -38,13 +40,16 @@ function cleanMerchant(raw: string) {
   // "-ACME TECHNOLOGIES" (NEFT-ACME…) loses its dash; "Rs500" is the amount, not who paid
   m = m.replace(/^[-/:.\s]+/, '')
   if (!/[a-z]{2}/i.test(m) || /^(bank|card|account)$/i.test(m) || /^(?:rs|inr|₹)\.?\s?\d/i.test(m)) return ''
-  return m === m.toUpperCase() || m === m.toLowerCase() ? titleCase(m) : m
+  return smartTitle(m)
 }
 
 /** How the money moved (some banks write only this, e.g. "by UCO-UPI"). */
 const CHANNEL = /^(?:[A-Za-z]{2,10}[-\s])?(?:upi|neft|imps|rtgs|atm|pos|ecs|nach|chq|cheque|clearing|cdm|branch)$/i
 
 function merchantOf(msg: string, credit: boolean): string {
+  // Axis / HDFC write the other side between slashes: "UPI/P2M/634512987001/Dominos Pizza", "UPI/Rahul Kumar/634512987655"
+  const slash = msg.match(/\b(?:upi|imps|neft)\/(?:p2[ampx]\/)?(?:\d{9,16}\/)?([A-Za-z][A-Za-z0-9 &'-]{1,38}?[A-Za-z0-9.])(?=\/|\.(?:\s|$)|[,;(]|\s+(?:not|avl|call|if|ref)\b|\s*$)/i)?.[1]
+  if (slash && !/^(?:upi|neft|imps|p2[ampx])$/i.test(slash.trim())) { const c = cleanMerchant(slash); if (c) return c }
   const patterns = credit
     ? [
         /\b(?:from|by)\s+(?:neft|imps|upi|rtgs)?\s*(?:from\s+)?([A-Za-z0-9.@_ &'-]{2,40}?)(?=\s+on\b|\s+in\s+your\b|\s+in\s+a\/c\b|\s*[.,;(]|\s+ref|\s+avl|\s*$)/i,
@@ -122,6 +127,7 @@ export function parseBankSms(msg: string): NewTransaction | null {
     paymentCategory: credit ? guessIncomeCategory(`${receiver} ${msg}`) : vendorMap[receiver] ?? (receiver === 'ATM Withdrawal' ? 'Others' : guessCategory(`${receiver} ${msg}`)),
     paymentSource: sourceOf(msg),
     paymentMethodId: detectAccount(msg) ?? undefined,
+    bank: ownBank(msg) ?? undefined,
     timestamp: dateOf(msg),
     ref: refOf(msg),
     payeeId: payeeIdOf(msg),
@@ -132,6 +138,8 @@ export function parseBankSms(msg: string): NewTransaction | null {
 export const refOf = (msg: string): string | undefined => msg.match(/\b(?:upi\s*)?(?:ref(?:erence)?(?:\s*(?:no|number|id)\.?)?|utr(?:\s*(?:no|number)\.?)?|rrn|(?:upi\s*)?(?:transaction|txn)\s*id)\s*[:#.-]?\s*(\d{9,16})\b/i)?.[1]
   // ICICI and HDFC print it as "UPI:630077665544" or "(UPI 630099887766)": exactly twelve digits right after the word UPI
   ?? msg.match(/\bupi\s*[:#/-]?\s*(\d{12})\b/i)?.[1]
+  // Axis and HDFC put the reference between slashes: "UPI/P2M/634512987001/Dominos", "UPI/Rahul Kumar/634512987655"
+  ?? msg.match(/\b(?:upi|imps)\/(?:[^/\s]+(?: [^/\s]+)*\/)?(\d{12})(?:\/|\b)/i)?.[1]
 
 /** The other side's full UPI id (name@bank) or a mobile number, when the message prints it unmasked. A masked one (xx9501@bank) says too little to remember. */
 export const payeeIdOf = (msg: string): string | undefined => {

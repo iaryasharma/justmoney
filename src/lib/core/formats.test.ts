@@ -34,3 +34,13 @@ describe('everyday bank message formats', () => {
     })
   }
 })
+
+import { plural } from './format'
+describe('plural', () => {
+  it('uses the singular for exactly one', () => {
+    expect(plural(1, 'entry', 'entries')).toBe('1 entry')
+    expect(plural(2, 'entry', 'entries')).toBe('2 entries')
+    expect(plural(1, 'day')).toBe('1 day')
+    expect(plural(0, 'day')).toBe('0 days')
+  })
+})

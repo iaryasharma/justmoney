@@ -64,7 +64,7 @@ export default function InvestmentsPage({ onBack }: { onBack: () => void }) {
 
       <div className="section-label">Holdings</div>
       <div className="col">
-        {list.length === 0 && <div className="empty"><b>No investments yet</b>Add shares, mutual funds, FDs, gold or PPF with the Add button.</div>}
+        {list.length === 0 && <div className="empty"><b>No investments yet</b>Add shares, mutual funds, FDs, gold or PPF.<div style={{ marginTop: 16 }}><button className="btn" onClick={() => setAdding(true)}><Icon name="plus" size={16} /> Add an investment</button></div></div>}
         {list.filter((i) => !i.closedAt).map((inv) => {
           const meta = typeMeta(inv.type)
           const v = valueOf(inv)

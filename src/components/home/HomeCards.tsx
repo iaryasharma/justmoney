@@ -8,7 +8,7 @@ import { expectedItems, projectBalance } from '../../lib/plan/calendar'
 import { getRoundUp, monthRoundUps, moveRoundUps } from '../../lib/plan/roundup'
 import { committedCategories, isPersonalSpend } from '../../lib/core/money'
 import { safeToSpend } from '../../lib/accounts/cash'
-import { formatPrice, monthShort } from '../../lib/core/format'
+import { formatPrice, monthShort, plural } from '../../lib/core/format'
 import { currentPlan, decideCarry, dismissSummary, dismissWindfall, getPlanSettings, incomeMode, monthToReview, putAside, savedThisMonth, windfalls, windfallSplit } from '../../lib/plan/plan'
 import { addTransaction } from '../../lib/core/data'
 import { useProfession } from '../../lib/plan/profession'
@@ -164,7 +164,7 @@ export function BackupNudge({ count }: { count: number }) {
   return (
     <div className="card mini-card" role="status">
       <span className="icon-tile" style={{ background: 'rgba(255,149,0,.15)', color: '#FF9500' }}><Icon name="download" size={20} /></span>
-      <span className="grow"><b>{days === null ? 'No backup yet' : `No backup for ${days} days`}</b></span>
+      <span className="grow"><b>{days === null ? 'No backup yet' : `No backup for ${plural(days, 'day')}`}</b></span>
       <button className="pill-btn" disabled={busy} onClick={backup}>{busy ? 'Backing up…' : 'Back up'}</button>
     </div>
   )

@@ -1,4 +1,6 @@
 import { GENERIC_PAYEE } from '../payees/payeeGuess'
+import { completionPatch } from '../capture/samePayment'
+import { sameDay } from './format'
 import { settleHoldsWith } from '../accounts/holds'
 import { read, write, uid, KEYS } from './storage'
 import { isTransferCategory } from '../accounts/accounts'
@@ -11,11 +13,11 @@ import { applySavingsRules } from '../plan/savingsRules'
 import { FAMILY, guessIncomeCategory, INCOME_CATEGORIES, looksLikeFamilyTransfer } from './money'
 import type { NewTransaction, PaymentMethod, PaymentSource, RecurringCadence, RecurringRule, Transaction } from './types'
 
-export const DEFAULT_CATEGORIES = ['Food', 'Snacks', 'Shopping', 'Travel', 'Fuel', 'Grocery', 'Rent', 'Investments', 'Health', 'Fitness', 'EMI/Bill', 'Subscriptions', 'Entertainment', 'Games', 'Fund', 'Family', 'Others']
+export const DEFAULT_CATEGORIES = ['Food', 'Snacks', 'Shopping', 'Travel', 'Fuel', 'Grocery', 'Rent', 'Investments', 'Health', 'Fitness', 'Education', 'EMI/Bill', 'Subscriptions', 'Entertainment', 'Games', 'Fund', 'Family', 'Others']
 
 const PIE_COLORS: Record<string, string> = {
   Food: '#FF3B30', Shopping: '#007AFF', Travel: '#5AC8FA', Grocery: '#34C759', Rent: '#FF9500',
-  Investments: '#FFD60A', Health: '#BF5AF2', 'EMI/Bill': '#FF6B6B', Subscriptions: '#5856D6', Family: '#F4A261', Others: '#8E8E93', Fuel: '#E8590C', Games: '#2DD4BF', Snacks: '#F59E0B', Fund: '#22C55E', Entertainment: '#EC4899', Fitness: '#84CC16',
+  Investments: '#FFD60A', Health: '#BF5AF2', 'EMI/Bill': '#FF6B6B', Subscriptions: '#5856D6', Family: '#F4A261', Others: '#8E8E93', Fuel: '#E8590C', Games: '#2DD4BF', Snacks: '#F59E0B', Fund: '#22C55E', Entertainment: '#EC4899', Fitness: '#84CC16', Education: '#0EA5E9',
   // income sources
   Salary: '#34C759', 'Stocks & IPO': '#0A84FF', Dividends: '#64D2FF', Interest: '#30B0C7', Freelance: '#BF5AF2', Business: '#FF9F0A',
   'Rental income': '#A2845E', Gift: '#FF375F', Refund: '#8E8E93', Cashback: '#FFD60A', 'Other income': '#AEAEB2',
@@ -100,7 +102,7 @@ export function learnPayeeName(written: string, name: string) {
 
 /** Categories added after launch, and where each goes in a list saved before it existed. */
 const ADDED: { name: string; after?: string; before?: string }[] = [
-  { name: 'Snacks', after: 'Food' }, { name: 'Fund', before: 'Family' }, { name: 'Entertainment', before: 'Games' }, { name: 'Fitness', after: 'Health' },
+  { name: 'Snacks', after: 'Food' }, { name: 'Fund', before: 'Family' }, { name: 'Entertainment', before: 'Games' }, { name: 'Fitness', after: 'Health' }, { name: 'Education', after: 'Fitness' },
 ]
 
 /** One-time per category: puts newly added categories into a list saved before they existed. */
@@ -134,7 +136,7 @@ export function categoryColor(name: string, categories = getCategories()) {
 
 const CATEGORY_ICONS: Record<string, string> = {
   Food: 'utensils', Shopping: 'bag', Travel: 'plane', Grocery: 'cart', Rent: 'home', Investments: 'bars',
-  Health: 'heart', 'EMI/Bill': 'receipt', Subscriptions: 'play', Family: 'users', Others: 'dots', Fuel: 'fuel', Games: 'gamepad', Fitness: 'dumbbell', Snacks: 'cookie', Fund: 'bars', Entertainment: 'ticket',
+  Health: 'heart', 'EMI/Bill': 'receipt', Subscriptions: 'play', Family: 'users', Others: 'dots', Fuel: 'fuel', Games: 'gamepad', Fitness: 'dumbbell', Education: 'book', Snacks: 'cookie', Fund: 'bars', Entertainment: 'ticket',
   'On behalf': 'users', 'Self transfer': 'repeat', Split: 'split',
 }
 
@@ -165,7 +167,6 @@ export function effectiveSource(t: Transaction, methods: PaymentMethod[]): Payme
   return m?.type ?? t.paymentSource
 }
 
-const sameDay = (a: number, b: number) => new Date(a).toDateString() === new Date(b).toDateString()
 
 const THREE_DAYS = 3 * 86400000
 
@@ -236,6 +237,7 @@ function build(t: NewTransaction): Transaction {
     ...(t.originalCurrency && t.originalAmount ? { originalAmount: t.originalAmount, originalCurrency: t.originalCurrency } : {}),
     ...(t.recurringId ? { recurringId: t.recurringId } : {}),
     ...(t.paymentApp ? { paymentApp: t.paymentApp } : {}),
+    ...(t.bank ? { bank: t.bank } : {}),
     ...(t.autoCaptured ? { autoCaptured: true } : {}),
     ...(t.ref ? { ref: t.ref } : {}),
     ...(t.seenIn?.length ? { seenIn: t.seenIn } : {}),
@@ -452,10 +454,9 @@ export function addTransactionsBulk(rows: NewTransaction[]) {
     if (same) {
       skipped++
       used.add(same.id)
-      const patch: Partial<Transaction> = { ...patches.get(same.id) }
-      if (!same.paymentMethodId && full.paymentMethodId) patch.paymentMethodId = full.paymentMethodId
-      if (!same.paymentApp && full.paymentApp) patch.paymentApp = full.paymentApp
-      if (same.timeUnknown && !full.timeUnknown) { patch.timestamp = full.timestamp; patch.timeUnknown = undefined }
+      // the saved entry, as it will be once earlier rows of this import have filled it in, picks up what this row knew that it did not
+      const earlier = patches.get(same.id)
+      const patch: Partial<Transaction> = { ...earlier, ...completionPatch({ ...same, ...earlier }, full) }
       if (Object.keys(patch).length) patches.set(same.id, patch)
       outcome.push('skipped')
       continue

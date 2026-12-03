@@ -20,7 +20,7 @@ import { read, useStored, KEYS } from '../lib/core/storage'
 import type { Person } from '../lib/payees/peopleMatch'
 import { suggest, useCandidates } from '../lib/payees/suggest'
 import { categoryColor, categoryIcon, withFamily, deleteTransaction, restoreTransaction, tagsOf, updateTransaction } from '../lib/core/data'
-import { currencySymbol, formatDateTime, formatPrice, monthRange, monthShort } from '../lib/core/format'
+import { currencySymbol, formatDateTime, formatPrice, monthRange, monthShort, sameDay } from '../lib/core/format'
 import { accountBalance, isTransferCategory, tracksBalance, UPI_APPS } from '../lib/accounts/accounts'
 import { BUSINESS, isMerchantApp, pendingSummary } from '../lib/payees/merchant'
 import { currentPlan, getPlanSettings, incomeMode } from '../lib/plan/plan'
@@ -46,7 +46,7 @@ const sumPersonal = (l: Transaction[], committed: Set<string>) => l.reduce((a, t
 
 type QuickKey = 'today' | 'week' | 'big' | 'recurring' | 'business'
 const quickOk = (t: Transaction, keys: QuickKey[]) => keys.every((k) =>
-  k === 'today' ? new Date(t.timestamp).toDateString() === new Date().toDateString()
+  k === 'today' ? sameDay(t.timestamp, Date.now())
   : k === 'week' ? t.timestamp >= Date.now() - 7 * 86400000
   : k === 'big' ? t.paymentAmount >= 1000
   : k === 'business' ? t.paymentType === 'CREDIT' && (t.paymentCategory === BUSINESS || isMerchantApp(t.paymentApp)) && !isTransferCategory(t.paymentCategory)
@@ -56,8 +56,8 @@ function dayLabel(ts: number) {
   const d = new Date(ts)
   const today = new Date()
   const yest = new Date(); yest.setDate(today.getDate() - 1)
-  if (d.toDateString() === today.toDateString()) return 'Today'
-  if (d.toDateString() === yest.toDateString()) return 'Yesterday'
+  if (sameDay(d, today)) return 'Today'
+  if (sameDay(d, yest)) return 'Yesterday'
   return `${d.getDate()} ${monthShort(d.getMonth())}${d.getFullYear() !== today.getFullYear() ? `, ${d.getFullYear()}` : ''}`
 }
 

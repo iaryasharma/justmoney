@@ -1,7 +1,7 @@
 import { ReachBar } from '../components/ui/ReachBar'
 import { useMemo, useState } from 'react'
 import { Icon, PageHeader } from '../components/ui/ui'
-import { formatPrice, monthShort } from '../lib/core/format'
+import { formatRound, monthShort } from '../lib/core/format'
 import { useStored, KEYS } from '../lib/core/storage'
 import { currentPlan, EMERGENCY_MONTHS, EMERGENCY_SHARES, getPlanSettings, getRecords, incomeMode, saleSplit, SAVE_RATES, SET_ASIDE, savePlanSettings, savedThisMonth, savingsGoals, totalSaved, type IncomeMode, type PlanSettings } from '../lib/plan/plan'
 import { isIncome } from '../lib/core/money'
@@ -35,7 +35,7 @@ export default function PlanPage({ onBack }: { onBack: () => void }) {
   const essentials = mode === 'INCOME' ? monthlyEssentials(txns) : plan.committed + plan.limit
   const openGoals = savingsGoals()
   const closed = Object.entries(getRecords()).sort((a, b) => (a[0] < b[0] ? 1 : -1)).map(([, r]) => r).slice(0, 6)
-  const fmt = (v: number) => formatPrice(v, { round: true })
+  const fmt = formatRound
   const split = saleSplit(settings)
   const history = [3, 2, 1].map((k) => {
     const d = new Date(y, m - k, 1)
@@ -58,7 +58,7 @@ export default function PlanPage({ onBack }: { onBack: () => void }) {
       <p className="muted small" style={{ marginTop: 0 }}>Save first, then spend what is left.</p>
 
       {!student && <div className="segmented" style={{ marginBottom: 12 }}>
-        {([['FIXED', 'Monthly pay'], ['INCOME', 'Per income'], ['VARIABLE', 'My business']] as [IncomeMode, string][]).filter(([k]) => modesFor(profession).includes(k) || k === mode).map(([k, label]) => (
+        {([['FIXED', 'Monthly pay'], ['INCOME', 'Whenever I’m paid'], ['VARIABLE', 'My business']] as [IncomeMode, string][]).filter(([k]) => modesFor(profession).includes(k) || k === mode).map(([k, label]) => (
           <button key={k} className={mode === k ? 'on' : ''} onClick={() => pick({ mode: k })}>{label}</button>
         ))}
       </div>}
@@ -66,8 +66,23 @@ export default function PlanPage({ onBack }: { onBack: () => void }) {
 
       {mode === 'INCOME' && <PotsSection />}
 
+      {mode !== 'INCOME' && plan.basis !== 'none' && (plan.student && !plan.capped ? true : plan.limit > 0) && (
+        <div className="card pad col" style={{ marginTop: 8, gap: 6 }}>
+          <span className="label">{plan.student && !plan.capped ? 'Allowance left' : 'Left to spend'}</span>
+          <div className="row between" style={{ alignItems: 'baseline' }}>
+            <span className="plan-left num" style={{ color: plan.left < 0 ? 'var(--danger)' : undefined }}>{plan.left >= 0 ? fmt(plan.left) : `${fmt(-plan.left)} over`}</span>
+            <span className="dim small num">{fmt(plan.spent)} spent</span>
+          </div>
+          {(!plan.student || plan.capped) && <div className="bar"><i style={{ width: `${Math.min(100, (plan.spent / plan.limit) * 100)}%`, background: plan.status === 'over' ? 'var(--danger)' : plan.status === 'ahead' ? 'var(--amber)' : 'var(--toggle)' }} /></div>}
+          <div className="dim small">
+            {plan.student && !plan.capped ? 'of your allowance, after saving' : `of ${fmt(plan.limit)} planned`}
+            {plan.isCurrent && plan.left > 0 ? ` · about ${fmt(plan.perDay)} a day` : ''}
+          </div>
+        </div>
+      )}
+
       {mode !== 'INCOME' && <div className="card pad" style={{ marginTop: 8 }}>
-        <div className="label">{monthShort(m)} {y}</div>
+        <div className="label">{monthShort(m)} {y} · how it adds up</div>
         {plan.basis === 'none'
           ? <div className="small muted" style={{ padding: '10px 0' }}>{mode === 'VARIABLE' ? 'Once your first sales are recorded, the plan builds itself. Nothing needs to be typed in.' : student ? 'Add your monthly allowance in Profile and the plan fills in.' : 'Add your monthly income in Planner → Income and the plan fills in.'}</div>
           : <>
@@ -83,28 +98,54 @@ export default function PlanPage({ onBack }: { onBack: () => void }) {
           </>}
       </div>}
 
-      {plan.student && !plan.capped && plan.basis !== 'none' && (
-        <div className="card pad col" style={{ marginTop: 12, gap: 8 }}>
-          <div className="row between"><b>Spent so far</b><b className="num">{fmt(plan.spent)}</b></div>
-          <div className="dim small">
-            {plan.left >= 0 ? `${fmt(plan.left)} of your allowance left` : `${fmt(-plan.left)} more than your allowance after saving`}
-            {plan.isCurrent && plan.left > 0 ? ` · about ${fmt(plan.perDay)} a day` : ''}
+      <div className="section-label">Tune the plan</div>
+      <div className="card pad col" style={{ gap: 18 }}>
+        {student ? <StudentBudget settings={settings} /> : (
+          <div>
+            <div className="label">{mode === 'INCOME' ? 'How much of each income to save first' : 'How much to save first'}</div>
+            <div className="chips" style={{ flexWrap: 'wrap', marginTop: 8 }}>
+              {SAVE_RATES.map((r) => <button key={r} className={`chip${settings.saveRate === r ? ' on' : ''}`} onClick={() => pick({ saveRate: r })}>{r}%</button>)}
+            </div>
+            <RateHint current={settings.saveRate} />
+            <p className="dim tiny" style={{ margin: '8px 0 0', lineHeight: 1.5 }}>Of what is left after family and bills.</p>
           </div>
-          {plan.saveTarget > 0 && <div className="row between small" style={{ marginTop: 4 }}><span className="muted">Saved this month</span><b className="num" style={{ color: 'var(--credit)' }}>{fmt(saved)} of {fmt(plan.saveTarget)}</b></div>}
-        </div>
-      )}
+        )}
 
-      {mode !== 'INCOME' && plan.limit > 0 && (!plan.student || plan.capped) && (
-        <div className="card pad col" style={{ marginTop: 12, gap: 8 }}>
-          <div className="row between"><b>Spent so far</b><b className="num">{fmt(plan.spent)} of {fmt(plan.limit)}</b></div>
-          <div className="bar"><i style={{ width: `${Math.min(100, (plan.spent / plan.limit) * 100)}%`, background: plan.status === 'over' ? 'var(--danger)' : plan.status === 'ahead' ? 'var(--amber)' : 'var(--toggle)' }} /></div>
-          <div className="dim small">
-            {plan.left >= 0 ? `${fmt(plan.left)} left` : `${fmt(-plan.left)} over`}
-            {plan.isCurrent && plan.left > 0 ? ` · about ${fmt(plan.perDay)} a day, ${fmt(plan.perDay * 7)} a week` : ''}
+        {!student && (
+          <div>
+            <div className="label">Emergency fund: share of each month’s saving</div>
+            <div className="chips" style={{ flexWrap: 'wrap', marginTop: 8 }}>
+              {EMERGENCY_SHARES.map((r) => <button key={r} className={`chip${settings.emergencyShare === r ? ' on' : ''}`} onClick={() => pick({ emergencyShare: r })}>{r === 0 ? 'None' : `${r}%`}</button>)}
+            </div>
+            <div className="label" style={{ marginTop: 14 }}>Until it covers</div>
+            <div className="chips" style={{ marginTop: 8 }}>
+              {EMERGENCY_MONTHS.map((r) => <button key={r} className={`chip${settings.emergencyMonths === r ? ' on' : ''}`} onClick={() => pick({ emergencyMonths: r })}>{r} months</button>)}
+            </div>
+            <p className="dim tiny" style={{ margin: '8px 0 0', lineHeight: 1.5 }}>Once it is full, all saving goes to your goals.</p>
           </div>
-          <div className="row between small" style={{ marginTop: 4 }}><span className="muted">Saved this month</span><b className="num" style={{ color: 'var(--credit)' }}>{fmt(saved)} of {fmt(plan.saveTarget)}</b></div>
+        )}
+
+        <div>
+          <div className="label">The rest goes to your goals</div>
+          {openGoals.length === 0
+            ? <p className="dim small" style={{ margin: '8px 0 0', lineHeight: 1.5 }}>No goal yet, so saving goes to “Savings”. Add one in Savings goals.</p>
+            : (
+              <>
+                <div className="chips" style={{ flexWrap: 'wrap', marginTop: 8 }}>
+                  {openGoals.map((g) => {
+                    const on = !chosen || chosen.includes(g.id)
+                    return <button key={g.id} className={`chip${on ? ' on' : ''}`} onClick={() => {
+                      const cur = chosen ?? openGoals.map((x) => x.id)
+                      const next = cur.includes(g.id) ? cur.filter((x) => x !== g.id) : [...cur, g.id]
+                      setChosen(next.length === 0 ? null : next.length === openGoals.length ? null : next)
+                    }}>{g.name} · {fmt(g.saved)} of {fmt(g.target)}</button>
+                  })}
+                </div>
+                <p className="dim tiny" style={{ margin: '8px 0 0', lineHeight: 1.5 }}>Shared between the goals you pick, by how much each still needs. {chosen ? 'Only the ones highlighted get savings.' : 'All your goals get a share.'}</p>
+              </>
+            )}
         </div>
-      )}
+      </div>
 
       <div className="section-label">Your savings</div>
       <div className="card pad col" style={{ gap: 8 }}>
@@ -136,40 +177,6 @@ export default function PlanPage({ onBack }: { onBack: () => void }) {
 
       <AffordCard plan={plan} />
 
-      {!student && (
-        <>
-          <div className="section-label">Emergency fund</div>
-          <div className="label" style={{ marginBottom: 8 }}>Share of each month’s saving</div>
-          <div className="chips" style={{ flexWrap: 'wrap' }}>
-            {EMERGENCY_SHARES.map((r) => <button key={r} className={`chip${settings.emergencyShare === r ? ' on' : ''}`} onClick={() => pick({ emergencyShare: r })}>{r === 0 ? 'None' : `${r}%`}</button>)}
-          </div>
-          <div className="label" style={{ marginTop: 14 }}>Until it covers</div>
-          <div className="chips" style={{ marginTop: 8 }}>
-            {EMERGENCY_MONTHS.map((r) => <button key={r} className={`chip${settings.emergencyMonths === r ? ' on' : ''}`} onClick={() => pick({ emergencyMonths: r })}>{r} months</button>)}
-          </div>
-          <p className="dim tiny" style={{ marginTop: 8, lineHeight: 1.5 }}>Once it is full, all saving goes to your goals.</p>
-        </>
-      )}
-
-      <div className="section-label">The rest goes to your goals</div>
-      {openGoals.length === 0
-        ? <p className="dim small" style={{ marginTop: 0, lineHeight: 1.5 }}>No goal yet, so saving goes to “Savings”. Add one in Savings goals.</p>
-        : (
-          <>
-            <div className="chips" style={{ flexWrap: 'wrap' }}>
-              {openGoals.map((g) => {
-                const on = !chosen || chosen.includes(g.id)
-                return <button key={g.id} className={`chip${on ? ' on' : ''}`} onClick={() => {
-                  const cur = chosen ?? openGoals.map((x) => x.id)
-                  const next = cur.includes(g.id) ? cur.filter((x) => x !== g.id) : [...cur, g.id]
-                  setChosen(next.length === 0 ? null : next.length === openGoals.length ? null : next)
-                }}>{g.name} · {fmt(g.saved)} of {fmt(g.target)}</button>
-              })}
-            </div>
-            <p className="dim tiny" style={{ marginTop: 8, lineHeight: 1.5 }}>Shared between the goals you pick, by how much each still needs. {chosen ? 'Only the ones highlighted get savings.' : 'All your goals get a share.'}</p>
-          </>
-        )}
-
       <GoalPace plan={plan} />
 
       <SinkingSection />
@@ -190,17 +197,6 @@ export default function PlanPage({ onBack }: { onBack: () => void }) {
               </div>
             ))}
           </div>
-        </>
-      )}
-
-      {student ? <StudentBudget settings={settings} /> : (
-        <>
-          <div className="section-label">{mode === 'INCOME' ? 'How much of each income to save first' : 'How much to save first'}</div>
-          <div className="chips" style={{ flexWrap: 'wrap' }}>
-            {SAVE_RATES.map((r) => <button key={r} className={`chip${settings.saveRate === r ? ' on' : ''}`} onClick={() => pick({ saveRate: r })}>{r}%</button>)}
-          </div>
-          <RateHint current={settings.saveRate} />
-          <p className="dim tiny" style={{ marginTop: 8, lineHeight: 1.5 }}>Of what is left after family and bills.</p>
         </>
       )}
 

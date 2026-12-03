@@ -55,7 +55,7 @@ export default function StoryPage({ onBack, toggle }: { onBack: () => void; togg
       <div className="recap-frame" role="group" aria-label="Year card">
         {svg ? <img src={svg} alt={`${year} in money: ${storyHeadline(s).big} ${storyHeadline(s).line}`} width={CARD_W} height={CARD_H} /> : <div className="skeleton" style={{ aspectRatio: `${CARD_W} / ${CARD_H}` }} />}
       </div>
-      <div className="row" style={{ gap: 10, marginTop: 16 }}>
+      <div className="row sticky-actions">
         <button className="btn grow" onClick={share} disabled={!s.count}><Icon name="share" size={18} /> Share</button>
         <button className="btn secondary grow" onClick={save} disabled={!s.count}><Icon name="download" size={18} /> Save card</button>
       </div>

@@ -2,14 +2,13 @@ import { useMemo, useState } from 'react'
 import { DateInput } from '../components/ui/DateInput'
 import { Icon, PageHeader, Toggle, useToast } from '../components/ui/ui'
 import { getCategories } from '../lib/core/data'
-import { formatPrice, monthShort } from '../lib/core/format'
+import { monthShort, formatRound } from '../lib/core/format'
 import { committedCategories, isIncome, isPersonalSpend } from '../lib/core/money'
 import { addPay, planPurchase, raises, removePay, savingsRateByMonth, type PayEntry } from '../lib/plan/planning'
 import { addSavingsRule, removeSavingsRule, toggleSavingsRule, type SavingsRule } from '../lib/plan/savingsRules'
 import { uid, useStored, KEYS } from '../lib/core/storage'
 import type { Commitment, QuickPreset, SavingsGoal, Transaction } from '../lib/core/types'
 
-const money = (n: number) => formatPrice(n, { round: true })
 const num = (s: string) => s.replace(/[^0-9.]/g, '')
 const dateInput = (t: number) => new Date(t - new Date(t).getTimezoneOffset() * 60000).toISOString().slice(0, 10)
 
@@ -36,8 +35,8 @@ export function PurchasePage({ onBack }: { onBack: () => void }) {
         <>
           <div className="section-label">Pay in full{name ? ` · ${name}` : ''}</div>
           <div className="card pad col" style={{ gap: 6 }}>
-            <div className="big-amount" style={{ fontSize: 30 }}>{money(plan.perWeek)}<span className="dim small"> a week</span></div>
-            <div className="dim small">or {money(plan.perMonth)} a month, for {plan.weeks} week{plan.weeks === 1 ? '' : 's'}, to have {money(plan.need)} on the day.</div>
+            <div className="big-amount" style={{ fontSize: 30 }}>{formatRound(plan.perWeek)}<span className="dim small"> a week</span></div>
+            <div className="dim small">or {formatRound(plan.perMonth)} a month, for {plan.weeks} week{plan.weeks === 1 ? '' : 's'}, to have {formatRound(plan.need)} on the day.</div>
           </div>
           <div className="section-label">Or pay by EMI</div>
           <div className="card pad col" style={{ gap: 10 }}>
@@ -48,10 +47,10 @@ export function PurchasePage({ onBack }: { onBack: () => void }) {
             </div>
             {plan.emi > 0 && (
               <>
-                <div className="row between"><span className="muted">EMI</span><b className="num">{money(plan.emi)} × {months}</b></div>
-                <div className="row between"><span className="muted">You pay in total</span><b className="num">{money(plan.emiTotal)}</b></div>
-                <div className="row between"><span className="muted">Extra over the price</span><b className="num" style={{ color: plan.interest > 0 ? 'var(--danger)' : undefined }}>{money(plan.interest)}</b></div>
-                {plan.interest > 0 && <div className="dim small">Saving up first avoids {money(plan.interest)} of interest, but you wait {plan.weeks} week{plan.weeks === 1 ? '' : 's'} for it.</div>}
+                <div className="row between"><span className="muted">EMI</span><b className="num">{formatRound(plan.emi)} × {months}</b></div>
+                <div className="row between"><span className="muted">You pay in total</span><b className="num">{formatRound(plan.emiTotal)}</b></div>
+                <div className="row between"><span className="muted">Extra over the price</span><b className="num" style={{ color: plan.interest > 0 ? 'var(--danger)' : undefined }}>{formatRound(plan.interest)}</b></div>
+                {plan.interest > 0 && <div className="dim small">Saving up first avoids {formatRound(plan.interest)} of interest, but you wait {plan.weeks} week{plan.weeks === 1 ? '' : 's'} for it.</div>}
               </>
             )}
           </div>
@@ -83,7 +82,7 @@ export function SalaryPage({ onBack }: { onBack: () => void }) {
       {latest && (
         <div className="card pad col" style={{ gap: 4 }}>
           <div className="label">Current pay</div>
-          <div className="big-amount" style={{ fontSize: 32 }}>{money(latest.amount)}<span className="dim small"> a month</span></div>
+          <div className="big-amount" style={{ fontSize: 32 }}>{formatRound(latest.amount)}<span className="dim small"> a month</span></div>
           {first && first.id !== latest.id && <div className="dim small">Up {Math.round(((latest.amount - first.amount) / first.amount) * 100)}% since {new Date(first.date).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}.</div>}
         </div>
       )}
@@ -101,7 +100,7 @@ export function SalaryPage({ onBack }: { onBack: () => void }) {
           <div className="card">
             {[...rows].reverse().map((r) => (
               <div key={r.id} className="list-row" style={{ alignItems: 'center' }}>
-                <div className="grow"><div className="num">{money(r.amount)}</div><div className="dim small">{new Date(r.date).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}{r.note ? ` · ${r.note}` : ''}</div></div>
+                <div className="grow"><div className="num">{formatRound(r.amount)}</div><div className="dim small">{new Date(r.date).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}{r.note ? ` · ${r.note}` : ''}</div></div>
                 {r.change !== 0 && <b className="num small" style={{ color: r.change > 0 ? 'var(--credit)' : 'var(--danger)' }}>{r.change > 0 ? '+' : ''}{r.pct.toFixed(1)}%</b>}
                 <button className="dim" aria-label="Delete" onClick={() => removePay(r.id)}><Icon name="trash" size={16} /></button>
               </div>
@@ -203,7 +202,7 @@ export function PresetsPage({ onBack }: { onBack: () => void }) {
           {presets.map((p) => (
             <div key={p.id} className="list-row" style={{ alignItems: 'center' }}>
               <div className="grow"><div>{p.label}</div><div className="dim small">{p.category}</div></div>
-              <b className="num">{money(p.amount)}</b>
+              <b className="num">{formatRound(p.amount)}</b>
               <button className="dim" aria-label={`Delete ${p.label}`} onClick={() => { const prev = presets; setPresets(presets.filter((x) => x.id !== p.id)); toast('Preset removed', p.label, { label: 'Undo', onClick: () => setPresets(prev) }) }}><Icon name="trash" size={16} /></button>
             </div>
           ))}

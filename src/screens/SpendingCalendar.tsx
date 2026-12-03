@@ -4,13 +4,12 @@ import { CountUp } from '../components/ui/CountUp'
 import { buzz, Icon, Sheet } from '../components/ui/ui'
 import { merchantLogo } from '../lib/payees/brands'
 import { categoryColor, categoryIcon } from '../lib/core/data'
-import { formatPrice, formatPriceCompact, monthShort } from '../lib/core/format'
+import { formatPrice, formatPriceCompact, monthShort, formatRound } from '../lib/core/format'
 import { categoriesOf, dayInsight, levelOf, monthDays, monthStats, patterns, thresholdsOf, type DayInfo } from '../lib/plan/spendcal'
 import type { Transaction } from '../lib/core/types'
 
 type Tab = 'summary' | 'categories' | 'patterns'
 const TABS: { id: Tab; label: string }[] = [{ id: 'summary', label: 'Summary' }, { id: 'categories', label: 'Categories' }, { id: 'patterns', label: 'Patterns' }]
-const money = (v: number) => formatPrice(v, { round: true })
 const time = (ts: number) => new Date(ts).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })
 
 /**
@@ -59,7 +58,7 @@ export default function SpendingCalendar({ all }: { all: Transaction[] }) {
           return (
             <button key={d.day} className={`sc-day l${lvl}${today ? ' today' : ''}${openDay === d.day ? ' sel' : ''}${future ? ' future' : ''}`} disabled={future}
               style={{ animationDelay: `${(d.day + lead) * 14}ms`, ['--hot' as string]: hot ?? undefined }}
-              onClick={() => { buzz(8); setOpenDay(d.day) }} aria-label={`${d.day} ${monthShort(ym.m)}: ${d.total ? money(d.total) : 'no spending'}`}>
+              onClick={() => { buzz(8); setOpenDay(d.day) }} aria-label={`${d.day} ${monthShort(ym.m)}: ${d.total ? formatRound(d.total) : 'no spending'}`}>
               {d.total > 0 ? <span className="sc-amt num">{formatPriceCompact(d.total)}</span> : <span className="sc-none" aria-hidden="true" />}
             </button>
           )
@@ -76,8 +75,8 @@ export default function SpendingCalendar({ all }: { all: Transaction[] }) {
         {tab === 'summary' && (
           <>
             <div className="card pad row" style={{ gap: 0 }}>
-              <div className="grow"><div className="label">Total spent</div><div className="num sc-big"><CountUp value={stats.total} format={money} /></div>{stats.change !== null && <div className="tiny" style={{ color: stats.change > 0 ? 'var(--up)' : 'var(--down)' }}>{stats.change > 0 ? '▲' : '▼'} {Math.abs(stats.change)}% vs same days last month</div>}</div>
-              <div className="grow" style={{ borderLeft: '1px solid var(--divider)', paddingLeft: 16 }}><div className="label">Daily average</div><div className="num sc-big"><CountUp value={stats.avg} format={money} /></div><div className="tiny dim">{stats.noSpend} no-spend day{stats.noSpend === 1 ? '' : 's'}</div></div>
+              <div className="grow"><div className="label">Total spent</div><div className="num sc-big"><CountUp value={stats.total} format={formatRound} /></div>{stats.change !== null && <div className="tiny" style={{ color: stats.change > 0 ? 'var(--up)' : 'var(--down)' }}>{stats.change > 0 ? '▲' : '▼'} {Math.abs(stats.change)}% vs same days last month</div>}</div>
+              <div className="grow" style={{ borderLeft: '1px solid var(--divider)', paddingLeft: 16 }}><div className="label">Daily average</div><div className="num sc-big"><CountUp value={stats.avg} format={formatRound} /></div><div className="tiny dim">{stats.noSpend} no-spend day{stats.noSpend === 1 ? '' : 's'}</div></div>
             </div>
             <div className="group-label" style={{ marginTop: 18 }}>Top spending days</div>
             {stats.top.length === 0 ? <div className="card pad empty small">No spending yet this month.</div> : (
@@ -86,7 +85,7 @@ export default function SpendingCalendar({ all }: { all: Transaction[] }) {
                   <button key={d.day} className="sc-top" onClick={() => setOpenDay(d.day)}>
                     <span className="sc-badge"><small>{monthShort(ym.m)}</small><b>{d.day}</b></span>
                     <span className="grow col" style={{ gap: 6 }}>
-                      <span className="row between"><b>{money(d.total)}</b><span className="dim small">{d.count} transaction{d.count === 1 ? '' : 's'}</span></span>
+                      <span className="row between"><b>{formatRound(d.total)}</b><span className="dim small">{d.count} transaction{d.count === 1 ? '' : 's'}</span></span>
                       <span className="bar" style={{ height: 6 }}><i style={{ width: `${(d.total / stats.top[0].total) * 100}%`, background: 'var(--accent)' }} /></span>
                     </span>
                   </button>
@@ -107,7 +106,7 @@ export default function SpendingCalendar({ all }: { all: Transaction[] }) {
                     <button key={c.cat} className="col" style={{ gap: 6, textAlign: 'left', opacity: cat && cat !== c.cat ? 0.45 : 1, transition: 'opacity .2s' }} onClick={() => { buzz(8); setCat(cat === c.cat ? null : c.cat); if (cat !== c.cat) window.scrollTo({ top: 0, behavior: 'smooth' }) }}>
                       <div className="row between small">
                         <span className="row" style={{ gap: 8 }}><span className="icon-tile" style={{ width: 30, height: 30, borderRadius: 10, background: `${categoryColor(c.cat)}22`, color: categoryColor(c.cat) }}><Icon name={categoryIcon(c.cat)} size={15} /></span>{c.cat}</span>
-                        <span className="row" style={{ gap: 8 }}>{d !== null && Math.abs(d) >= 1 && <span className="compare-chip" style={{ color: d > 0 ? 'var(--up)' : 'var(--down)', background: d > 0 ? 'rgba(255,107,107,.14)' : 'rgba(79,235,32,.12)' }}>{d > 0 ? '▲' : '▼'} {Math.min(Math.abs(d), 999)}%</span>}<b className="num">{money(c.total)}</b><span className="dim num" style={{ width: 34, textAlign: 'right' }}>{c.pct}%</span></span>
+                        <span className="row" style={{ gap: 8 }}>{d !== null && Math.abs(d) >= 1 && <span className="compare-chip" style={{ color: d > 0 ? 'var(--up)' : 'var(--down)', background: d > 0 ? 'rgba(255,107,107,.14)' : 'rgba(79,235,32,.12)' }}>{d > 0 ? '▲' : '▼'} {Math.min(Math.abs(d), 999)}%</span>}<b className="num">{formatRound(c.total)}</b><span className="dim num" style={{ width: 34, textAlign: 'right' }}>{c.pct}%</span></span>
                       </div>
                       <div className="bar" style={{ height: 6 }}><i style={{ width: `${(c.total / cats[0].total) * 100}%`, background: categoryColor(c.cat) }} /></div>
                     </button>
@@ -160,7 +159,7 @@ function DaySheet({ day, days, avg, ym, onClose, onGo }: { day: DayInfo | null; 
       </div>
       <div className="card pad col" style={{ gap: 4, alignItems: 'center', marginTop: 10 }}>
         <span className="label">Total spent</span>
-        <b className="num sc-big" key={day.day}><CountUp value={day.total} format={money} /></b>
+        <b className="num sc-big" key={day.day}><CountUp value={day.total} format={formatRound} /></b>
         <span className="dim small">{day.count} transaction{day.count === 1 ? '' : 's'}</span>
       </div>
       <div className="card" style={{ marginTop: 10 }}>

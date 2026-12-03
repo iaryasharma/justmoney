@@ -1,7 +1,7 @@
 // Plain-language readings of your own spending: why a month changed, your habits, your best months, price creep.
 // Everything compares you with yourself; nothing here uses anyone else's data.
 import { isTransferCategory } from '../accounts/accounts'
-import { formatPrice } from '../core/format'
+import { formatRound } from '../core/format'
 import { getCategories } from '../core/data'
 import { isPersonalSpend } from '../core/money'
 import { payeeKey, payeeLabel } from '../payees/payee'
@@ -11,7 +11,6 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 const inMonth = (t: Transaction, y: number, m: number) => { const d = new Date(t.timestamp); return d.getFullYear() === y && d.getMonth() === m }
 const sum = (xs: Transaction[]) => xs.reduce((a, t) => a + t.paymentAmount, 0)
 const median = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2 }
-const money = (n: number) => formatPrice(n, { round: true })
 /** A category as the rest of the app shows it: unknown ones count as Others. */
 const catName = (t: Transaction, cats = getCategories()) => (cats.includes(t.paymentCategory) ? t.paymentCategory : 'Others')
 
@@ -29,7 +28,7 @@ export function explainChange(all: Transaction[], committed: Set<string>, year: 
   const byCat = (xs: Transaction[]) => xs.reduce<Record<string, number>>((m, t) => ({ ...m, [catName(t)]: (m[catName(t)] ?? 0) + t.paymentAmount }), {})
   const a = byCat(cur), b = byCat(prev)
   const moves = [...new Set([...Object.keys(a), ...Object.keys(b)])].map((c) => ({ c, d: (a[c] ?? 0) - (b[c] ?? 0) })).sort((x, y) => Math.abs(y.d) - Math.abs(x.d))
-  for (const m of moves.slice(0, 2)) if (Math.abs(m.d) >= Math.max(300, Math.abs(diff) * 0.15)) reasons.push(`${m.c} ${m.d > 0 ? 'went up' : 'came down'} by ${money(Math.abs(m.d))}.`)
+  for (const m of moves.slice(0, 2)) if (Math.abs(m.d) >= Math.max(300, Math.abs(diff) * 0.15)) reasons.push(`${m.c} ${m.d > 0 ? 'went up' : 'came down'} by ${formatRound(Math.abs(m.d))}.`)
 
   const seen = new Set(all.filter((t) => t.timestamp < new Date(year, month, 1).getTime() && isPersonalSpend(t, committed)).map((t) => payeeKey(t.paymentReceiver, t.paymentCategory)))
   const fresh = new Map<string, { label: string; total: number }>()
@@ -40,11 +39,11 @@ export function explainChange(all: Transaction[], committed: Set<string>, year: 
     e.total += t.paymentAmount; fresh.set(k, e)
   }
   const newTotal = [...fresh.values()].reduce((x, e) => x + e.total, 0)
-  if (fresh.size && newTotal >= 500) reasons.push(`${fresh.size} new payee${fresh.size === 1 ? '' : 's'} took ${money(newTotal)} (${[...fresh.values()].sort((x, y) => y.total - x.total).slice(0, 2).map((e) => e.label).join(', ')}).`)
+  if (fresh.size && newTotal >= 500) reasons.push(`${fresh.size} new payee${fresh.size === 1 ? '' : 's'} took ${formatRound(newTotal)} (${[...fresh.values()].sort((x, y) => y.total - x.total).slice(0, 2).map((e) => e.label).join(', ')}).`)
 
   const typical = median(prev.map((t) => t.paymentAmount))
   const big = [...cur].sort((x, y) => y.paymentAmount - x.paymentAmount)[0]
-  if (big && big.paymentAmount > Math.max(2000, typical * 8) && big.paymentAmount >= Math.abs(diff) * 0.3) reasons.push(`One payment of ${money(big.paymentAmount)} to ${payeeLabel(big.paymentReceiver, big.paymentCategory)} stands out.`)
+  if (big && big.paymentAmount > Math.max(2000, typical * 8) && big.paymentAmount >= Math.abs(diff) * 0.3) reasons.push(`One payment of ${formatRound(big.paymentAmount)} to ${payeeLabel(big.paymentReceiver, big.paymentCategory)} stands out.`)
 
   const dd = cur.length - prev.length
   if (Math.abs(dd) >= 8) reasons.push(`You made ${Math.abs(dd)} ${dd > 0 ? 'more' : 'fewer'} payments than last month.`)
@@ -62,10 +61,10 @@ export function habits(all: Transaction[], committed: Set<string>, year: number,
   const wkend = (d: Date) => d.getDay() === 0 || d.getDay() === 6
   const endAvg = sum(xs.filter((t) => wkend(new Date(t.timestamp)))) / days(wkend)
   const dayAvg = sum(xs.filter((t) => !wkend(new Date(t.timestamp)))) / days((d) => !wkend(d))
-  if (dayAvg > 0 && Math.abs(endAvg / dayAvg - 1) >= 0.2) out.push({ title: endAvg > dayAvg ? 'Weekends cost more' : 'Weekdays cost more', body: `You spend about ${money(endAvg)} a day on weekends and ${money(dayAvg)} on weekdays.`, tone: endAvg > dayAvg ? 'up' : 'neutral' })
+  if (dayAvg > 0 && Math.abs(endAvg / dayAvg - 1) >= 0.2) out.push({ title: endAvg > dayAvg ? 'Weekends cost more' : 'Weekdays cost more', body: `You spend about ${formatRound(endAvg)} a day on weekends and ${formatRound(dayAvg)} on weekdays.`, tone: endAvg > dayAvg ? 'up' : 'neutral' })
 
   const night = xs.filter((t) => { const h = new Date(t.timestamp).getHours(); return h >= 23 || h < 4 })
-  if (night.length >= 5 && sum(night) / sum(xs) >= 0.08) out.push({ title: 'Late-night spending', body: `${night.length} payments after 11 pm added up to ${money(sum(night))} (${Math.round((sum(night) / sum(xs)) * 100)}% of your spending).`, tone: 'up' })
+  if (night.length >= 5 && sum(night) / sum(xs) >= 0.08) out.push({ title: 'Late-night spending', body: `${night.length} payments after 11 pm added up to ${formatRound(sum(night))} (${Math.round((sum(night) / sum(xs)) * 100)}% of your spending).`, tone: 'up' })
 
   const early = xs.filter((t) => new Date(t.timestamp).getDate() <= 5)
   const share = sum(early) / sum(xs)
@@ -98,8 +97,8 @@ export function bestMonths(all: Transaction[], committed: Set<string>, year: num
     const [bestKey, best] = [...months.entries()].filter(([k]) => k !== `${year}-${month}`).sort((a, b) => a[1] - b[1])[0] ?? []
     if (!bestKey || best === undefined) continue
     const bm = Number(bestKey.split('-')[1])
-    if (now > 0 && now < best) { out.push({ title: `${cat}: this is your lowest month`, body: `${money(now)} this month, next lowest was ${money(best)} in ${MONTHS[bm]}.`, tone: 'down' }); continue }
-    out.push({ title: `${cat}: best month was ${MONTHS[bm]}`, body: `${money(best)} then, ${money(now)} this month${best > 0 ? ` (${now > best ? '+' : ''}${Math.round(((now - best) / best) * 100)}%)` : ''}.`, tone: now > best ? 'up' : 'down' })
+    if (now > 0 && now < best) { out.push({ title: `${cat}: this is your lowest month`, body: `${formatRound(now)} this month, next lowest was ${formatRound(best)} in ${MONTHS[bm]}.`, tone: 'down' }); continue }
+    out.push({ title: `${cat}: best month was ${MONTHS[bm]}`, body: `${formatRound(best)} then, ${formatRound(now)} this month${best > 0 ? ` (${now > best ? '+' : ''}${Math.round(((now - best) / best) * 100)}%)` : ''}.`, tone: now > best ? 'up' : 'down' })
   }
   return out
 }
@@ -124,7 +123,7 @@ export function priceCreep(all: Transaction[]): Reading[] {
     const pct = ((last - first) / first) * 100
     if (Math.abs(pct) < 8) continue
     const since = new Date(xs[0].timestamp)
-    out.push({ title: `${g.label}: ${pct > 0 ? '+' : ''}${Math.round(pct)}% per payment`, body: `A typical payment was ${money(first)} in ${MONTHS[since.getMonth()]} ${since.getFullYear()}, now ${money(last)}.`, tone: pct > 0 ? 'up' : 'down', size: xs.length })
+    out.push({ title: `${g.label}: ${pct > 0 ? '+' : ''}${Math.round(pct)}% per payment`, body: `A typical payment was ${formatRound(first)} in ${MONTHS[since.getMonth()]} ${since.getFullYear()}, now ${formatRound(last)}.`, tone: pct > 0 ? 'up' : 'down', size: xs.length })
   }
   return out.sort((a, b) => b.size - a.size).slice(0, 5)
 }

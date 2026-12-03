@@ -6,6 +6,7 @@ import { guessCategory } from './ai'
 import { bankFromIfsc, detectBank, detectUpiApp, getAccounts, last4From, mostMentionedBank } from '../accounts/accounts'
 import { isBlockEvent } from '../core/data'
 import type { NewTransaction } from '../core/types'
+import { smartTitle, parseAmount } from '../core/format'
 
 export interface PdfItem { x: number; w: number; s: string }
 export interface PdfLine { items: PdfItem[] }
@@ -48,7 +49,7 @@ const AMT_IN_TEXT = /(?<![\d/:A-Za-z])(?:([+-])\s?)?(₹|rs\.?|inr)?\s?(?:([+-])
 const AMT_ITEM = /^(?:([+-])\s?)?(₹|rs\.?|inr)?\s?(?:([+-])\s?)?(?:(\d{1,3}(?:,\d{2,3})+(?:\.\d{1,2})?|\d+\.\d{2})|(?<=(?:₹|rs\.?|inr)\s?)(\d+))\s*(cr|dr)?\.?$/i
 /** Value, Cr/Dr marker and +/- sign of an amount match (AMT_IN_TEXT or AMT_ITEM groups). */
 const amountOf = (m: RegExpMatchArray) => ({
-  value: money(m[4] ?? m[5]),
+  value: parseAmount(m[4] ?? m[5]),
   marker: (m[6] ?? '').toLowerCase(),
   sign: m[1] ?? m[3] ?? '',
 })
@@ -59,7 +60,6 @@ const OPENING = /\b(opening balance|balance b\/?f|brought forward|balance forwar
 const CREDIT_WORDS = /\b(salary|refund|cashback|interest (paid|credit)|int\.? ?pd|neft cr|imps cr|upi cr|by transfer|received|credited|deposit)\b/i
 const NOISE = /^(upi|neft|imps|rtgs|pos|ach|nach|ecs|atm|mmt|inb|ib|txn|ref|dr|cr|p2a|p2m|by|to|transfer)$/i
 
-function money(s: string) { return Number(s.replace(/,/g, '')) }
 
 const TIME = /\b(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(am|pm)?\b/i
 
@@ -116,7 +116,7 @@ function cleanDesc(s: string) {
     .filter((p) => /[A-Za-z]{3}/.test(p) && !NOISE.test(p))
   const name = (parts[0] ?? d).replace(/\s+/g, ' ').slice(0, 40).trim()
   if (!name) return 'Statement entry'
-  return name === name.toUpperCase() ? name.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()) : name
+  return smartTitle(name)
 }
 
 export interface StatementRow { tx: NewTransaction; sure: boolean; /** The row's full text (to spot the account in UPI-app statements). */ raw: string }
@@ -166,17 +166,16 @@ function isPeriod(text: string) {
 /** The payee: "Money sent to X" style phrases, else the other side's UPI name, else the cleaned text. */
 function payeeOf(narr: string, ownVpa: string | null): { name: string; vpa?: string } {
   const phrase = narr.replace(AMT_IN_TEXT, ' ').replace(DATE_G, ' ').replace(TIME, ' ').replace(/\s+/g, ' ').match(PAYEE_PHRASE)?.[1]?.replace(/[\s-]+$/, '').trim()
-  if (phrase && /[A-Za-z]{2}/.test(phrase)) return { name: titleCase(phrase.slice(0, 40)) }
+  if (phrase && /[A-Za-z]{2}/.test(phrase)) return { name: smartTitle(phrase.slice(0, 40)) }
   const others = [...narr.matchAll(VPA_NAME)].filter((m) => m[1].toLowerCase() !== ownVpa)
   if (others.length) {
     const [, vpa, holder] = others[0]
     // masked names ("xxxxxxxxITED") say nothing; keep the UPI id for reference
-    return /^[x*]{3,}/i.test(holder.trim()) || !/[A-Za-z]{2}/.test(holder) ? { name: 'UPI payment', vpa } : { name: titleCase(holder.trim().slice(0, 40)), vpa }
+    return /^[x*]{3,}/i.test(holder.trim()) || !/[A-Za-z]{2}/.test(holder) ? { name: 'UPI payment', vpa } : { name: smartTitle(holder.trim().slice(0, 40)), vpa }
   }
   return { name: cleanDesc(narr) }
 }
 
-const titleCase = (s: string) => (s === s.toUpperCase() ? s.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()) : s)
 
 /** Same as parseStatementLines, also saying whether each row's direction is certain (columns / balance / markers). */
 export function readStatement(lines: PdfLine[], fileName?: string): StatementRow[] {

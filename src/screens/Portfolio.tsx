@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Icon, Sheet, SheetHeader } from '../components/ui/ui'
-import { formatPrice } from '../lib/core/format'
+import { formatRound } from '../lib/core/format'
 import { investmentResult } from '../lib/invest/invest'
 import { fetchChart, type ChartData, type ChartRange } from '../lib/invest/prices'
 import type { Investment } from '../lib/core/types'
@@ -8,7 +8,6 @@ import type { Investment } from '../lib/core/types'
 const RANGES: ChartRange[] = ['1D', '5D', '1M', '6M', '1Y', '5Y']
 const pct = (n: number) => `${n >= 0 ? '+' : ''}${n.toFixed(2)}%`
 const gain = (n: number) => (n > 0 ? 'var(--credit)' : n < 0 ? 'var(--danger)' : 'var(--text-60)')
-const money = (n: number) => formatPrice(n, { round: true })
 
 /** One share: price now, a chart for the range you choose, and how your position is doing. */
 export function StockSheet({ inv, onClose, onEditPrice }: { inv: Investment; onClose: () => void; onEditPrice: () => void }) {
@@ -49,9 +48,9 @@ export function StockSheet({ inv, onClose, onEditPrice }: { inv: Investment; onC
         {[
           ['Shares', inv.units ? `${+inv.units.toFixed(4)}` : 'Not set'],
           ['Average cost', avg ? `₹${avg.toFixed(2)}` : '—'],
-          ['Invested', money(r.put)],
-          ['Worth now', money(r.worth)],
-          [r.profit >= 0 ? 'Profit' : 'Loss', `${money(Math.abs(r.profit))} (${pct(r.pct)})`],
+          ['Invested', formatRound(r.put)],
+          ['Worth now', formatRound(r.worth)],
+          [r.profit >= 0 ? 'Profit' : 'Loss', `${formatRound(Math.abs(r.profit))} (${pct(r.pct)})`],
           ['Held for', `${r.days} day${r.days === 1 ? '' : 's'}${r.perYear != null ? ` · ${pct(r.perYear * 100)}/yr` : ''}`],
         ].map(([k, v]) => (
           <div key={k} className="list-row"><span className="muted small">{k}</span><span className="grow" style={{ textAlign: 'right', fontWeight: 600, color: k === 'Profit' || k === 'Loss' ? gain(r.profit) : undefined }}>{v}</span></div>

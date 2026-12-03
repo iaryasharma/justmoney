@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { DateInput } from '../ui/DateInput'
 import { Icon, useConfirm, useToast } from '../ui/ui'
 import AdviceCard from '../home/AdviceCard'
-import { formatPrice, monthShort } from '../../lib/core/format'
+import { monthShort, formatRound } from '../../lib/core/format'
 import { useStored, KEYS } from '../../lib/core/storage'
 import { committedCategories } from '../../lib/core/money'
 import { creditTotals } from '../../lib/payees/udhaar'
@@ -12,7 +12,6 @@ import {
 } from '../../lib/plan/plan'
 import type { Commitment, CreditSale, PaymentMethod, SavingsGoal, SinkingFund, Transaction } from '../../lib/core/types'
 
-const fmt = (v: number) => formatPrice(v, { round: true })
 
 /** Starting point for the saving rate: what the user really kept over the last months. */
 export function RateHint({ current }: { current: number }) {
@@ -37,11 +36,11 @@ export function SavingsCheckNote() {
   const c = useMemo(() => savingsCheck(txns, methods), [txns, methods])
   if (!c) return null
   const since = new Date(c.since).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })
-  if (c.gap < 500) return <div className="dim tiny" style={{ lineHeight: 1.45 }}>Checked against your bank: it grew by {fmt(c.growth)} since {since}, so the saving is there.</div>
+  if (c.gap < 500) return <div className="dim tiny" style={{ lineHeight: 1.45 }}>Checked against your bank: it grew by {formatRound(c.growth)} since {since}, so the saving is there.</div>
   return (
     <div className="small row" style={{ gap: 8, alignItems: 'flex-start', lineHeight: 1.45, color: 'var(--amber)' }}>
       <Icon name="info" size={16} />
-      <span>The plan says {fmt(c.saved)} is saved since {since}, but your bank grew by only {fmt(c.growth)}. About {fmt(c.gap)} of it is on paper only: move it to your savings account.</span>
+      <span>The plan says {formatRound(c.saved)} is saved since {since}, but your bank grew by only {formatRound(c.growth)}. About {formatRound(c.gap)} of it is on paper only: move it to your savings account.</span>
     </div>
   )
 }
@@ -58,7 +57,7 @@ export function GoalPace({ plan }: { plan: MonthPlan }) {
         <div key={g.id}>
           <div className="row between small"><b>{g.name}</b><span className="dim">{new Date(g.deadline!).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}</span></div>
           <div className="small" style={{ marginTop: 2, color: p!.ok ? 'var(--credit)' : 'var(--amber)', lineHeight: 1.45 }}>
-            {p!.ok ? `On track: needs ${fmt(p!.need)} a month, the plan gives about ${fmt(p!.gets)}.` : `Needs ${fmt(p!.need)} a month for ${p!.months} month${p!.months === 1 ? '' : 's'}, but the plan gives about ${fmt(p!.gets)}. Save more, or move the date.`}
+            {p!.ok ? `On track: needs ${formatRound(p!.need)} a month, the plan gives about ${formatRound(p!.gets)}.` : `Needs ${formatRound(p!.need)} a month for ${p!.months} month${p!.months === 1 ? '' : 's'}, but the plan gives about ${formatRound(p!.gets)}. Save more, or move the date.`}
           </div>
         </div>
       ))}
@@ -85,9 +84,9 @@ export function SinkingSection() {
           {funds.map((f) => (
             <div key={f.id} className="list-row" style={{ alignItems: 'flex-start' }}>
               <div className="grow">
-                <div className="row between"><b>{f.name}</b><span className="num small">{fmt(f.saved)} of {fmt(f.amount)}</span></div>
+                <div className="row between"><b>{f.name}</b><span className="num small">{formatRound(f.saved)} of {formatRound(f.amount)}</span></div>
                 <div className="bar" style={{ height: 6, margin: '6px 0' }}><i style={{ width: `${Math.min(100, (f.saved / f.amount) * 100)}%`, background: '#5E5CE6' }} /></div>
-                <div className="dim small">{fmt(sinkingNeed(f, now))} a month · due {new Date(f.dueAt).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}</div>
+                <div className="dim small">{formatRound(sinkingNeed(f, now))} a month · due {new Date(f.dueAt).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}</div>
                 <div className="row" style={{ gap: 6, marginTop: 6 }}>
                   <button className="chip" style={{ height: 28 }} onClick={() => { payFromSinking(f.id); toast(`${f.name} paid`, 'What was saved covers it, so it is not counted as spending. Next year’s starts now.') }}>Mark paid</button>
                   <button className="dim" aria-label="Remove" onClick={async () => { if (await confirm({ title: `Remove ${f.name}?`, body: 'The monthly set-aside stops.', confirm: 'Remove', danger: true })) removeSinking(f.id) }}><Icon name="trash" size={15} /></button>
@@ -103,7 +102,7 @@ export function SinkingSection() {
           const a = Number(amount)
           if (!name.trim() || !(a > 0) || !due) return
           addSinking(name.trim(), a, new Date(`${due}-28T09:00`).getTime())
-          toast(`${name.trim()} added`, `About ${fmt(a / Math.max(1, (new Date(`${due}-28`).getFullYear() - now.getFullYear()) * 12 + new Date(`${due}-28`).getMonth() - now.getMonth()))} a month`)
+          toast(`${name.trim()} added`, `About ${formatRound(a / Math.max(1, (new Date(`${due}-28`).getFullYear() - now.getFullYear()) * 12 + new Date(`${due}-28`).getMonth() - now.getMonth()))} a month`)
           setName(''); setAmount(''); setDue(''); setAdding(false)
         }}>
           <input className="input" autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="What is it (e.g. Car insurance)" />
@@ -131,12 +130,12 @@ export function ShopSection({ plan }: { plan: MonthPlan }) {
       <AdviceCard area="shop" limit={4} title="For your shop" />
       <div className="section-label">Your shop, {monthShort(now.getMonth())}</div>
       <div className="card pad col" style={{ gap: 6 }}>
-        <div className="row between"><span className="muted">Sales</span><b className="num">{fmt(s.sales)}</b></div>
-        <div className="row between"><span className="muted">Costs of running it</span><b className="num">− {fmt(s.costs)}</b></div>
+        <div className="row between"><span className="muted">Sales</span><b className="num">{formatRound(s.sales)}</b></div>
+        <div className="row between"><span className="muted">Costs of running it</span><b className="num">− {formatRound(s.costs)}</b></div>
         <div style={{ height: 1, background: 'var(--glass)' }} />
-        <div className="row between"><b>Kept after costs</b><b className="num" style={{ color: s.profit < 0 ? 'var(--danger)' : 'var(--credit)' }}>{fmt(s.profit)}</b></div>
-        {owed.owed > 0 && <div className="dim small">{fmt(owed.owed)} more is owed by customers and not counted until they pay.</div>}
-        <div className="dim tiny" style={{ lineHeight: 1.45 }}>Open any payment and turn on “Shop cost” for stock, rent and wages. Those stay out of your own spending plan, and the plan works from what the shop keeps.{settings.setAside > 0 ? ` ${fmt(plan.setAside)} of this month’s plan is kept aside for tax.` : ''}</div>
+        <div className="row between"><b>Kept after costs</b><b className="num" style={{ color: s.profit < 0 ? 'var(--danger)' : 'var(--credit)' }}>{formatRound(s.profit)}</b></div>
+        {owed.owed > 0 && <div className="dim small">{formatRound(owed.owed)} more is owed by customers and not counted until they pay.</div>}
+        <div className="dim tiny" style={{ lineHeight: 1.45 }}>Open any payment and turn on “Shop cost” for stock, rent and wages. Those stay out of your own spending plan, and the plan works from what the shop keeps.{settings.setAside > 0 ? ` ${formatRound(plan.setAside)} of this month’s plan is kept aside for tax.` : ''}</div>
       </div>
     </>
   )
@@ -154,9 +153,9 @@ export function AffordCard({ plan }: { plan: MonthPlan }) {
         <input className="input" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} placeholder="Price of what you want to buy" aria-label="Price" />
         {r && plan.limit > 0 && (
           <div className="small" style={{ lineHeight: 1.5 }}>
-            {r.verdict === 'fits' && <><b style={{ color: 'var(--credit)' }}>Yes, it fits.</b> You would still have {fmt(r.afterLeft)} to spend this month.</>}
-            {r.verdict === 'dips' && <><b style={{ color: 'var(--amber)' }}>Only by dipping into your saving.</b> It is {fmt(r.short)} more than you have left to spend. That delays your goals by about {r.delayMonths} month{r.delayMonths === 1 ? '' : 's'} of saving. Waiting a few weeks or paying part of it avoids that.</>}
-            {r.verdict === 'wait' && <><b style={{ color: 'var(--danger)' }}>Not this month.</b> It is {fmt(r.short)} more than you have left to spend, and more than a month of saving.{r.monthsToSave ? ` Saving for it would take about ${r.monthsToSave} month${r.monthsToSave === 1 ? '' : 's'}.` : ''}</>}
+            {r.verdict === 'fits' && <><b style={{ color: 'var(--credit)' }}>Yes, it fits.</b> You would still have {formatRound(r.afterLeft)} to spend this month.</>}
+            {r.verdict === 'dips' && <><b style={{ color: 'var(--amber)' }}>Only by dipping into your saving.</b> It is {formatRound(r.short)} more than you have left to spend. That delays your goals by about {r.delayMonths} month{r.delayMonths === 1 ? '' : 's'} of saving. Waiting a few weeks or paying part of it avoids that.</>}
+            {r.verdict === 'wait' && <><b style={{ color: 'var(--danger)' }}>Not this month.</b> It is {formatRound(r.short)} more than you have left to spend, and more than a month of saving.{r.monthsToSave ? ` Saving for it would take about ${r.monthsToSave} month${r.monthsToSave === 1 ? '' : 's'}.` : ''}</>}
           </div>
         )}
         {r && plan.limit <= 0 && <div className="small muted">Set up the plan first, then this can tell you what a purchase does to your month.</div>}
@@ -179,7 +178,7 @@ export function SetupFromHistory() {
   return (
     <div className="card pad col" style={{ gap: 8, borderColor: 'var(--accent)', marginBottom: 12 }}>
       <b>Start from your last {h.months} month{h.months === 1 ? '' : 's'}</b>
-      <div className="small" style={{ lineHeight: 1.5 }}>On average {fmt(h.income)} came in, {fmt(h.family)} went to family and {fmt(h.spend)} was spent on you. You kept about {h.keptPct}% of what was left. JustMoney can fill in the plan from this, so you do not start from zero.</div>
+      <div className="small" style={{ lineHeight: 1.5 }}>On average {formatRound(h.income)} came in, {formatRound(h.family)} went to family and {formatRound(h.spend)} was spent on you. You kept about {h.keptPct}% of what was left. JustMoney can fill in the plan from this, so you do not start from zero.</div>
       <div className="row" style={{ gap: 8 }}>
         <button className="btn sm grow" onClick={() => { setUpFromHistory(txns, commitments); toast('Plan set up', 'Income, family support and a saving rate are filled in. Change any of them below.') }}>Use these</button>
         <button className="btn sm secondary" onClick={() => setDone(true)}>Not now</button>

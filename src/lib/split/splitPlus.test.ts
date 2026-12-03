@@ -8,7 +8,7 @@ const net = (g = 'g') => calculateProjectBalances(g, ppl(), read<SplitTxn[]>(KEY
 const group = () => {
   write(KEYS.splitProjects, [{ id: 'g', name: 'Goa', createdAt: 0 }])
   write(KEYS.splitPeople, [
-    { id: 'me', name: 'Arya', projectId: 'g', isCurrentUser: true, createdAt: 0 },
+    { id: 'me', name: 'Asha', projectId: 'g', isCurrentUser: true, createdAt: 0 },
     { id: 'r', name: 'Rohan Mehta', projectId: 'g', isCurrentUser: false, createdAt: 0 },
     { id: 'm', name: 'Meera', projectId: 'g', isCurrentUser: false, createdAt: 0 },
   ])
@@ -24,7 +24,7 @@ describe('item by item', () => {
     ], 75, ['me', 'r', 'm'])
     const by = Object.fromEntries(s.map((x) => [x.personId, x.amount]))
     expect(by.me + by.r + by.m).toBeCloseTo(825, 2)
-    // Arya had 180 + 30 = 210 of 750, so 21 of the 75 tax
+    // Asha had 180 + 30 = 210 of 750, so 21 of the 75 tax
     expect(by.me).toBeCloseTo(231, 2)
     expect(by.m).toBeCloseTo(33, 2)
   })
@@ -51,7 +51,7 @@ describe('item by item', () => {
 
 describe('messages friends act on without the app', () => {
   it('each person gets their own pay link with their amount', () => {
-    const m = splitShareMessage({ title: 'Dinner', total: 900, payer: 'Arya', lines: [{ name: 'Rohan', amount: 300, upiUrl: 'upi://pay?pa=a@ybl&am=300.00' }, { name: 'Meera', amount: 300 }] })
+    const m = splitShareMessage({ title: 'Dinner', total: 900, payer: 'Asha', lines: [{ name: 'Rohan', amount: 300, upiUrl: 'upi://pay?pa=a@ybl&am=300.00' }, { name: 'Meera', amount: 300 }] })
     expect(m).toContain('Rohan: ₹300')
     expect(m).toContain('am=300.00')
   })

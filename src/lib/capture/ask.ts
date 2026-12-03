@@ -3,7 +3,7 @@
 // goes to Gemini Nano (on-device) or Gemini cloud with a compact summary of the data.
 import { read, KEYS } from '../core/storage'
 import { aiReady, askAI } from './ai'
-import { formatPrice, getCurrency, monthShort } from '../core/format'
+import { getCurrency, monthShort, formatRound } from '../core/format'
 import { getCategories } from '../core/data'
 import { accountBalance, isTransferCategory, tracksBalance, UPI_APPS } from '../accounts/accounts'
 import { FAMILY, getFamily, INCOME_CATEGORIES, isIncome, plannedIncome, spendable, committedCategories, isPersonalSpend } from '../core/money'
@@ -49,7 +49,6 @@ export function parsePeriod(q: string, now = new Date()): Period | null {
 
 /* ---------- local answers ---------- */
 
-const fmt = (n: number) => formatPrice(n, { round: true })
 const has = (s: string, w: string) => new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(s)
 
 /** Finds what the question is about: a family member, category, app, account, or a payee seen before. */
@@ -93,23 +92,23 @@ export function answerLocally(question: string, now = new Date()): string | null
     const banks = methods.filter(tracksBalance)
     if (!banks.length) return 'Add your bank accounts with their balance in Planner → Accounts & cards, and I can tell you what\'s in each.'
     const one = banks.find((b) => has(s, b.name) || (b.bank && has(s, b.bank)))
-    if (one) return `${one.name} has ${fmt(accountBalance(one, txns))}.`
-    const lines = banks.map((b) => `${b.name}: ${fmt(accountBalance(b, txns))}`)
-    return `You have ${fmt(banks.reduce((a, b) => a + accountBalance(b, txns), 0))} across your accounts — ${lines.join(', ')}.`
+    if (one) return `${one.name} has ${formatRound(accountBalance(one, txns))}.`
+    const lines = banks.map((b) => `${b.name}: ${formatRound(accountBalance(b, txns))}`)
+    return `You have ${formatRound(banks.reduce((a, b) => a + accountBalance(b, txns), 0))} across your accounts — ${lines.join(', ')}.`
   }
 
   if (/net ?worth|how rich|total wealth/.test(s)) {
     const nw = netWorth(methods, txns, read<Investment[]>(KEYS.investments, []), read<EmiPlan[]>(KEYS.emiPlans, []))
-    return `Your net worth is ${fmt(nw.total)}: ${fmt(nw.accounts)} in bank, ${fmt(nw.invest)} invested${nw.owedToYou ? `, ${fmt(nw.owedToYou)} owed to you` : ''}, minus ${fmt(nw.liabilities)} in dues.`
+    return `Your net worth is ${formatRound(nw.total)}: ${formatRound(nw.accounts)} in bank, ${formatRound(nw.invest)} invested${nw.owedToYou ? `, ${formatRound(nw.owedToYou)} owed to you` : ''}, minus ${formatRound(nw.liabilities)} in dues.`
   }
 
   if (/who owes|owe(s)? me|do i owe|i owe|pending loans?/.test(s)) {
     const open = getLoans().filter((l) => outstanding(l) > 0)
     if (!open.length) return 'No open loans — nobody owes you and you owe nobody (outside bill splits).'
-    const lent = open.filter((l) => l.direction === 'LENT').map((l) => `${l.person} ${fmt(outstanding(l))}`)
-    const borrowed = open.filter((l) => l.direction === 'BORROWED').map((l) => `${l.person} ${fmt(outstanding(l))}`)
+    const lent = open.filter((l) => l.direction === 'LENT').map((l) => `${l.person} ${formatRound(outstanding(l))}`)
+    const borrowed = open.filter((l) => l.direction === 'BORROWED').map((l) => `${l.person} ${formatRound(outstanding(l))}`)
     const t = loanTotals()
-    return [lent.length ? `Owed to you: ${fmt(t.owedToYou)} (${lent.join(', ')}).` : '', borrowed.length ? `You owe: ${fmt(t.youOwe)} (${borrowed.join(', ')}).` : ''].filter(Boolean).join(' ')
+    return [lent.length ? `Owed to you: ${formatRound(t.owedToYou)} (${lent.join(', ')}).` : '', borrowed.length ? `You owe: ${formatRound(t.youOwe)} (${borrowed.join(', ')}).` : ''].filter(Boolean).join(' ')
   }
 
   // can I afford X
@@ -125,8 +124,8 @@ export function answerLocally(question: string, now = new Date()): string | null
     const free = budget - spent - upcoming
     if (!budget) return 'Set your monthly income (or a budget) first, and I can check what you can afford.'
     return free >= amt
-      ? `Yes — after ${fmt(spent)} spent and ${fmt(upcoming)} of bills still due, you have about ${fmt(free)} free this month, so ${fmt(amt)} fits with ${fmt(free - amt)} to spare.`
-      : `Not comfortably this month — you have about ${fmt(Math.max(0, free))} free after ${fmt(spent)} spent and ${fmt(upcoming)} of bills still due. You'd be ${fmt(amt - Math.max(0, free))} short.`
+      ? `Yes — after ${formatRound(spent)} spent and ${formatRound(upcoming)} of bills still due, you have about ${formatRound(free)} free this month, so ${formatRound(amt)} fits with ${formatRound(free - amt)} to spare.`
+      : `Not comfortably this month — you have about ${formatRound(Math.max(0, free))} free after ${formatRound(spent)} spent and ${formatRound(upcoming)} of bills still due. You'd be ${formatRound(amt - Math.max(0, free))} short.`
   }
 
   const period = parsePeriod(q, now) ?? { start: new Date(now.getFullYear(), now.getMonth(), 1).getTime(), end: new Date(now.getFullYear(), now.getMonth() + 1, 1).getTime(), label: 'this month' }
@@ -140,8 +139,8 @@ export function answerLocally(question: string, now = new Date()): string | null
     const total = rows.reduce((a, t) => a + t.paymentAmount, 0)
     const by = new Map<string, number>()
     rows.forEach((t) => by.set(t.paymentCategory, (by.get(t.paymentCategory) ?? 0) + t.paymentAmount))
-    const split = by.size > 1 ? ` — ${[...by].sort((a, b) => b[1] - a[1]).map(([c, v]) => `${c} ${fmt(v)}`).join(', ')}` : ''
-    return `You received ${fmt(total)} ${target ? `from ${target.name} ` : ''}${period.label}${split}.`
+    const split = by.size > 1 ? ` — ${[...by].sort((a, b) => b[1] - a[1]).map(([c, v]) => `${c} ${formatRound(v)}`).join(', ')}` : ''
+    return `You received ${formatRound(total)} ${target ? `from ${target.name} ` : ''}${period.label}${split}.`
   }
 
   // biggest expenses
@@ -151,9 +150,9 @@ export function answerLocally(question: string, now = new Date()): string | null
     if (/categor/.test(s)) {
       const by = new Map<string, number>()
       debits.forEach((t) => by.set(t.paymentCategory, (by.get(t.paymentCategory) ?? 0) + t.paymentAmount))
-      return `Top categories ${period.label}: ${[...by].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([c, v]) => `${c} ${fmt(v)}`).join(', ')}.`
+      return `Top categories ${period.label}: ${[...by].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([c, v]) => `${c} ${formatRound(v)}`).join(', ')}.`
     }
-    return `Biggest expenses ${period.label}: ${[...debits].sort((a, b) => b.paymentAmount - a.paymentAmount).slice(0, 5).map((t) => `${t.paymentReceiver} ${fmt(t.paymentAmount)}`).join(', ')}.`
+    return `Biggest expenses ${period.label}: ${[...debits].sort((a, b) => b.paymentAmount - a.paymentAmount).slice(0, 5).map((t) => `${t.paymentReceiver} ${formatRound(t.paymentAmount)}`).join(', ')}.`
   }
 
   // average per day
@@ -161,7 +160,7 @@ export function answerLocally(question: string, now = new Date()): string | null
     const committed = committedCategories()
     const total = inPeriod.filter((t) => isPersonalSpend(t, committed)).reduce((a, t) => a + t.paymentAmount, 0)
     const days = Math.max(1, Math.ceil((Math.min(period.end, now.getTime()) - period.start) / 86400000))
-    return `You spend about ${fmt(total / days)} a day ${period.label} (${fmt(total)} over ${days} day${days === 1 ? '' : 's'}).`
+    return `You spend about ${formatRound(total / days)} a day ${period.label} (${formatRound(total)} over ${days} day${days === 1 ? '' : 's'}).`
   }
 
   // spending / sent (default intent)
@@ -172,7 +171,7 @@ export function answerLocally(question: string, now = new Date()): string | null
     if (!rows.length) return `Nothing ${target?.kind === 'person' ? `sent to ${target.name}` : `spent${target ? ` on ${target.name}` : ''}`} ${period.label}.`
     const biggest = [...rows].sort((a, b) => b.paymentAmount - a.paymentAmount)[0]
     const what = target?.kind === 'person' ? `sent ${target.name}` : target?.kind === 'app' ? `paid via ${target.name}` : target?.kind === 'account' ? `spent from ${target.name}` : target ? `spent on ${target.name}` : 'spent'
-    return `You ${what} ${fmt(total)} ${period.label} across ${rows.length} transaction${rows.length === 1 ? '' : 's'}${rows.length > 1 ? ` — the biggest was ${biggest.paymentReceiver} ${fmt(biggest.paymentAmount)}` : ''}.`
+    return `You ${what} ${formatRound(total)} ${period.label} across ${rows.length} transaction${rows.length === 1 ? '' : 's'}${rows.length > 1 ? ` — the biggest was ${biggest.paymentReceiver} ${formatRound(biggest.paymentAmount)}` : ''}.`
   }
   return null
 }

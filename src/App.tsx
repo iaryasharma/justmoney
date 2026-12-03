@@ -92,6 +92,7 @@ function Shell() {
   const [onboarded, setOnboarded] = useStored<boolean>(KEYS.onboardingCompleted, false)
   useTheme(!onboarded) // onboarding is always dark
   const initialTab = new URLSearchParams(location.search).get('tab')
+  const [rootKey, setRootKey] = useState(0)
   const [tab, setTab] = useState<Tab>(() => (initialTab === 'split' ? 'planner' : (initialTab as Tab)) || 'home')
   const [plannerPage, setPlannerPage] = useState<PlannerPage | null>(() => (initialTab === 'split' ? 'split' : null))
   const [sel, setSel] = useMonth()
@@ -317,27 +318,29 @@ function Shell() {
   if (!onboarded) return <Onboarding onDone={() => setOnboarded(true)} />
 
   const openPlanner = (p: PlannerPage) => { setTab('planner'); setPlannerPage(p) }
+  // tapping the tab you are already on goes back to its first page (a new key remounts the screen and closes any sub-page)
+  const pressTab = (id: Tab) => { buzz(6); if (id === tab) setRootKey((k) => k + 1); setTab(id); if (id === 'planner') setPlannerPage(null) }
 
   return (
     <div className="app">
       {tab === 'home' && <Home sel={sel} setSel={setSel} onEdit={setEditing} onOpenAccounts={() => openPlanner('methods')} onPlanner={openPlanner} openTxId={openTxId} onOpenedTx={() => setOpenTxId(null)} onAdd={() => setQuick('text')}
         onSplit={(t) => { setPendingSplit({ description: t.paymentReceiver, amount: t.paymentAmount, txnId: t.id }); openPlanner('split') }}
         onDuplicate={(p) => { setPrefill(p); setEditing('new') }} />}
-      {tab === 'insights' && <Insights />}
+      {tab === 'insights' && <Insights key={rootKey} />}
       {tab === 'planner' && <Planner page={plannerPage} setPage={setPlannerPage} />}
-      {tab === 'settings' && <Settings openPlanner={openPlanner} onWhatsNew={() => setWhatsNew(true)} />}
+      {tab === 'settings' && <Settings key={rootKey} openPlanner={openPlanner} onWhatsNew={() => setWhatsNew(true)} />}
 
       <nav className="tabbar">
         <div className="tabpill">
           {TABS.slice(0, 2).map((t) => (
-            <button key={t.id} className={`tab${tab === t.id ? ' on' : ''}`} onClick={() => { buzz(6); setTab(t.id); if (t.id === 'planner') setPlannerPage(null) }} aria-current={tab === t.id} title={t.label}>
+            <button key={t.id} className={`tab${tab === t.id ? ' on' : ''}`} onClick={() => pressTab(t.id)} aria-current={tab === t.id} title={t.label}>
               <Icon name={t.icon} size={22} fill={tab === t.id && t.id === 'home'} stroke={tab === t.id ? 2.4 : 2} />
               <span>{t.label}</span>
             </button>
           ))}
           <button className="fab-dock" aria-label="Add expense" onClick={() => { buzz(12); setQuick('text') }}><Icon name="plus" size={24} stroke={2.6} /></button>
           {TABS.slice(2).map((t) => (
-            <button key={t.id} className={`tab${tab === t.id ? ' on' : ''}`} onClick={() => { buzz(6); setTab(t.id); if (t.id === 'planner') setPlannerPage(null) }} aria-current={tab === t.id} title={t.label}>
+            <button key={t.id} className={`tab${tab === t.id ? ' on' : ''}`} onClick={() => pressTab(t.id)} aria-current={tab === t.id} title={t.label}>
               <Icon name={t.icon} size={22} fill={tab === t.id && t.id === 'home'} stroke={tab === t.id ? 2.4 : 2} />
               <span>{t.label}</span>
             </button>
@@ -367,6 +370,11 @@ function Shell() {
 }
 
 const CHANGELOG: [string, string][] = [
+  ['Smarter payment capture', 'More bank message formats are read (Axis, HDFC and others), received-money screens from GPay and PhonePe are told apart from payments, and the bank is named when the message says it. Receipts from PhonePe, BHIM, Amazon Pay, CRED, Navi, super.money, WhatsApp and bank apps are read too.'],
+  ['No double entries', 'A payment seen in the UPI app, the bank message and a shared receipt stays one entry, and a receipt fills in whatever the earlier entry was missing: the name, app, reference, exact time and category. Anything you already fixed is kept.'],
+  ['Several payments in one line', 'Type “20 chai 30 samosa” and you get two entries.'],
+  ['A clearer Spending plan', 'What is left to spend comes first, and the saving, emergency fund and goal choices sit together in one Tune the plan card. The FD & RD calculator shows the result on top with easier sliders.'],
+  ['Education category and fixes', 'School, tuition and course payments get their own Education category. Net worth no longer shows a loss before any account is added, tapping the tab you are on goes back to its first page, and counts of one now read “1 day”, “1 entry”.'],
   ['More AI choices', 'Use Gemini, Groq or OpenRouter for cloud AI, each with its own free key, in Settings → AI. Keys stay on your phone and are never in a backup.'],
   ['Trip receipts', 'A split pay link can open the full trip receipt: every expense with its time, category, who paid and each share, each person’s balance and how to settle up.'],
   ['Links last 24 hours', 'Pay links expire after a day, so an old link cannot be paid by mistake.'],

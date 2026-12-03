@@ -34,6 +34,7 @@ export function splitAmountEvenly(total: number, n: number): number[] {
 export function splitByWeights(total: number, weights: number[]): number[] {
   const paise = Math.round(total * 100)
   const sum = weights.reduce((a, b) => a + b, 0)
+  if (!(sum > 0)) return weights.map(() => 0) // no weight to share by: nobody owes anything, never NaN
   const raw = weights.map((w) => (paise * w) / sum)
   const base = raw.map(Math.floor)
   let left = paise - base.reduce((a, b) => a + b, 0)

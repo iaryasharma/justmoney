@@ -2,6 +2,7 @@
 // and brings that account's balance up to date from the statement.
 import { read, write, uid, KEYS } from '../core/storage'
 import { METHOD_COLORS } from '../core/data'
+import { sameDay } from '../core/format'
 import { BANKS } from '../accounts/accounts'
 import type { StatementInfo } from './statement'
 import type { Loan, PaymentMethod, SalarySettings, Transaction } from '../core/types'
@@ -69,7 +70,7 @@ export function applyClosingBalance(accountId: string, closing: StatementInfo['c
   // so a payment later today still comes off it. A row with its own time holds from just after it; an older day from its midnight.
   const dateOnly = d.getHours() === 12 && d.getMinutes() === 0
   const effective = !dateOnly ? closing.ts + 1
-    : new Date().toDateString() === d.toDateString() ? Date.now()
+    : sameDay(Date.now(), d) ? Date.now()
     : new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime()
   const methods = read<PaymentMethod[]>(KEYS.paymentMethods, [])
   const m = methods.find((x) => x.id === accountId)

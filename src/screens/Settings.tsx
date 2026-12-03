@@ -24,7 +24,7 @@ import { PeoplePage } from './People'
 import { PresetsPage } from './PlannerMore'
 import ShopPayoutPage from './ShopSettings'
 import UpdatesPage from './Updates'
-import { CURRENCIES, formatPrice, monthRange, monthShort } from '../lib/core/format'
+import { CURRENCIES, formatPrice, monthRange, monthShort, plural } from '../lib/core/format'
 import { DEFAULT_PREFS, notificationsGranted, requestNotificationPermission } from '../lib/notify/notify'
 import { hashPin, requireAuth, verifyWithBiometric } from '../components/ui/AppLock'
 import { applyScope, BACKUP_GROUPS, groupOn, type BackupGroup, type Scope } from '../lib/backup/backupScope'
@@ -36,7 +36,7 @@ import { committedCategories, isPersonalSpend } from '../lib/core/money'
 import { DEFAULT_ALERTS, SOUNDS, type AlertPrefs } from '../lib/notify/alerts'
 import type { PlannerPage } from './Planner'
 
-export const APP_VERSION = '0.1.4'
+export const APP_VERSION = '0.1.5'
 type Sub = null | 'backup' | 'backupscope' | 'security' | 'profile' | 'categories' | 'notifications' | 'lock' | 'ai' | 'capture' | 'rules' | 'trash' | 'diag' | 'home' | 'partner' | 'people' | 'presets' | 'shoppay' | 'updates'
 
 export default function Settings({ openPlanner, onWhatsNew }: { openPlanner: (p: PlannerPage) => void; onWhatsNew: () => void }) {
@@ -886,7 +886,7 @@ function BackupScopeSection() {
     applyScope(next)
     toast(on ? 'Included in backups' : 'Left out of backups', on ? undefined : 'Earlier backups keep it. New ones will not.')
   }
-  const count = (g: BackupGroup) => (g.id === 'transactions' ? `${txns.length} entries` : g.keys ? `${g.keys.filter((k) => { const v = read<unknown>(k, undefined); return Array.isArray(v) ? v.length > 0 : v !== undefined && v !== null && !(typeof v === 'object' && !Object.keys(v as object).length) }).length} saved` : '')
+  const count = (g: BackupGroup) => (g.id === 'transactions' ? plural(txns.length, 'entry', 'entries') : g.keys ? `${g.keys.filter((k) => { const v = read<unknown>(k, undefined); return Array.isArray(v) ? v.length > 0 : v !== undefined && v !== null && !(typeof v === 'object' && !Object.keys(v as object).length) }).length} saved` : '')
   return (
     <>
       <p className="muted small" style={{ marginTop: 0, lineHeight: 1.5 }}>A backup holds all your data by default, so a new phone or a reinstall brings everything back. Turn off any part you would rather keep out of the file.</p>

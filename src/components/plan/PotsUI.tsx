@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { DateInput } from '../ui/DateInput'
 import { Icon, Sheet, SheetHeader, useToast } from '../ui/ui'
-import { formatPrice } from '../../lib/core/format'
+import { formatRound, plural } from '../../lib/core/format'
 import AdviceCard from '../home/AdviceCard'
 import { useStored, KEYS } from '../../lib/core/storage'
 import { addPay } from '../../lib/plan/planning'
@@ -13,7 +13,6 @@ import {
 import type { Commitment, FamilyMember, SavingsGoal, Transaction } from '../../lib/core/types'
 import type { Person } from '../../lib/payees/peopleMatch'
 
-const fmt = (v: number) => formatPrice(v, { round: true })
 const num = (s: string) => Number(s.replace(/[^0-9.]/g, '')) || 0
 const when = (ts: number) => new Date(ts).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
 
@@ -107,7 +106,7 @@ export function AllocateSheet({ open, onClose, amount: amount0, source: source0,
           <div className="card pad col" style={{ gap: 10 }}>
             <div className="small" style={{ lineHeight: 1.5 }}>Your pay came late. Tell the app what it covers so your pay history and plan stay right.</div>
             <div className="row" style={{ gap: 10, alignItems: 'center' }}>
-              <div className="grow"><div style={{ fontWeight: 600 }}>Months this covers</div><div className="dim tiny">{a > 0 ? `About ${fmt(a / nMonths)} a month` : 'Counted from the first month below'}</div></div>
+              <div className="grow"><div style={{ fontWeight: 600 }}>Months this covers</div><div className="dim tiny">{a > 0 ? `About ${formatRound(a / nMonths)} a month` : 'Counted from the first month below'}</div></div>
               <input className="input" style={{ width: 80, textAlign: 'right' }} inputMode="numeric" value={months} onChange={(e) => setMonths(e.target.value.replace(/[^0-9]/g, ''))} aria-label="Months covered" />
             </div>
             <div className="row" style={{ gap: 10, alignItems: 'center' }}>
@@ -155,9 +154,9 @@ export function AllocateSheet({ open, onClose, amount: amount0, source: source0,
             ))}
             <div className="card pad row between" style={{ background: 'var(--accent-soft)', borderColor: personal < 0 ? 'var(--danger)' : undefined }}>
               <div><b>Left for your own spending</b><div className="dim tiny">Whatever is not given to the rest</div></div>
-              <b className="num" style={{ fontSize: 20, color: personal < 0 ? 'var(--danger)' : undefined }}>{fmt(personal)}</b>
+              <b className="num" style={{ fontSize: 20, color: personal < 0 ? 'var(--danger)' : undefined }}>{formatRound(personal)}</b>
             </div>
-            {personal < 0 && <div className="small" style={{ color: 'var(--danger)' }}>That is {fmt(-personal)} more than came in. Lower something above.</div>}
+            {personal < 0 && <div className="small" style={{ color: 'var(--danger)' }}>That is {formatRound(-personal)} more than came in. Lower something above.</div>}
             <div className="row" style={{ gap: 8 }}>
               <button className="btn secondary sm" onClick={() => { setTyped(false); suggest(a) }}>Suggest a split</button>
               <button className="btn grow" disabled={personal < 0} onClick={() => {
@@ -174,7 +173,7 @@ export function AllocateSheet({ open, onClose, amount: amount0, source: source0,
                   for (let i = 0; i < nMonths; i++) { const d = new Date(fromD.getFullYear(), fromD.getMonth() + i, 1, 12); addPay(d.getTime(), Math.round(a / nMonths), `Delayed pay, received ${new Date(paidAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}`) }
                 }
                 const name = (id: string) => ({ family: 'Family', bills: 'Bills', personal: 'Personal' } as Record<string, string>)[id] ?? pots.find((p) => p.id === id)?.name ?? 'pot'
-                toast('Money placed', `${fmt(a)}: ${al.splits.map((s) => `${fmt(s.amount)} ${name(s.pot)}`).join(', ')}${al.saving + al.emergency > 0 ? `, ${fmt(al.saving + al.emergency)} saved` : ''}`)
+                toast('Money placed', `${formatRound(a)}: ${al.splits.map((s) => `${formatRound(s.amount)} ${name(s.pot)}`).join(', ')}${al.saving + al.emergency > 0 ? `, ${formatRound(al.saving + al.emergency)} saved` : ''}`)
                 onClose()
               }}>Place it</button>
             </div>
@@ -214,11 +213,11 @@ export function MoveSheet({ open, onClose, mode: first }: { open: boolean; onClo
       <div className="col" style={{ gap: 12 }}>
         {mode === 'pots' ? (
           <div className="field"><label>From</label>
-            <div className="chips" style={{ flexWrap: 'wrap' }}>{balances.map((b) => <button key={b.pot.id} className={`chip${from === b.pot.id ? ' on' : ''}`} onClick={() => setFrom(b.pot.id)}>{b.pot.name} · {fmt(b.left)}</button>)}</div>
+            <div className="chips" style={{ flexWrap: 'wrap' }}>{balances.map((b) => <button key={b.pot.id} className={`chip${from === b.pot.id ? ' on' : ''}`} onClick={() => setFrom(b.pot.id)}>{b.pot.name} · {formatRound(b.left)}</button>)}</div>
           </div>
         ) : (
           <div className="field"><label>Take from</label>
-            {saved.length === 0 ? <div className="dim small">No savings yet.</div> : <div className="chips" style={{ flexWrap: 'wrap' }}>{saved.map((x) => <button key={x.id} className={`chip${goal === x.id ? ' on' : ''}`} onClick={() => setGoal(x.id)}>{x.name} · {fmt(x.saved)}</button>)}</div>}
+            {saved.length === 0 ? <div className="dim small">No savings yet.</div> : <div className="chips" style={{ flexWrap: 'wrap' }}>{saved.map((x) => <button key={x.id} className={`chip${goal === x.id ? ' on' : ''}`} onClick={() => setGoal(x.id)}>{x.name} · {formatRound(x.saved)}</button>)}</div>}
           </div>
         )}
         <div className="field"><label>Into</label>
@@ -230,8 +229,8 @@ export function MoveSheet({ open, onClose, mode: first }: { open: boolean; onClo
         </div>
         {mode === 'savings' && g?.emergency && <div className="dim small">This is your emergency fund. It is there for moments like this.</div>}
         <button className="btn block" disabled={!(a > 0) || (mode === 'savings' ? !g : !src || from === to)} onClick={() => {
-          if (mode === 'savings') { const took = takeFromSavings(goal, to, a); toast(`${fmt(took)} taken from ${g?.name}`, 'It is now in your pot to spend.') }
-          else { movePot(from, to, a); toast(`${fmt(a)} moved`, `${src?.pot.name} → ${balances.find((b) => b.pot.id === to)?.pot.name}`) }
+          if (mode === 'savings') { const took = takeFromSavings(goal, to, a); toast(`${formatRound(took)} taken from ${g?.name}`, 'It is now in your pot to spend.') }
+          else { movePot(from, to, a); toast(`${formatRound(a)} moved`, `${src?.pot.name} → ${balances.find((b) => b.pot.id === to)?.pot.name}`) }
           onClose()
         }}>{mode === 'savings' ? 'Use savings' : 'Move it'}</button>
       </div>
@@ -275,10 +274,10 @@ export function PotsSection() {
     <>
       {late && balances.length > 0 && (
         <div className="card pad col" style={{ gap: 6, borderColor: 'var(--amber)' }}>
-          <b>{li.days === null ? 'No income recorded yet' : `No income for ${li.days} days`}</b>
+          <b>{li.days === null ? 'No income recorded yet' : `No income for ${plural(li.days, 'day')}`}</b>
           <div className="small" style={{ lineHeight: 1.5 }}>
             {r.days !== null
-              ? <>At your usual pace, what is left in your pots lasts about <b>{r.days} day{r.days === 1 ? '' : 's'}</b>. With your savings of {fmt(r.savings)} it lasts about <b>{r.withSavings} days</b>.</>
+              ? <>At your usual pace, what is left in your pots lasts about <b>{r.days} day{r.days === 1 ? '' : 's'}</b>. With your savings of {formatRound(r.savings)} it lasts about <b>{r.withSavings} days</b>.</>
               : 'Nothing spent lately, so there is no pace to go by.'}
           </div>
           {r.savings > 0 && <button className="btn sm secondary" style={{ alignSelf: 'flex-start' }} onClick={() => setMove('savings')}>Use savings to cover essentials</button>}
@@ -296,9 +295,9 @@ export function PotsSection() {
           {balances.map((b) => (
             <div key={b.pot.id} className="list-row" style={{ alignItems: 'flex-start' }}>
               <div className="grow">
-                <div className="row between"><b>{b.pot.name}</b><b className="num" style={{ color: b.left < 0 ? 'var(--danger)' : undefined }}>{fmt(b.left)} left</b></div>
+                <div className="row between"><b>{b.pot.name}</b><b className="num" style={{ color: b.left < 0 ? 'var(--danger)' : undefined }}>{formatRound(b.left)} left</b></div>
                 <div className="bar" style={{ height: 6, margin: '6px 0' }}><i style={{ width: `${b.allocated > 0 ? Math.min(100, (b.spent / b.allocated) * 100) : b.spent > 0 ? 100 : 0}%`, background: b.left < 0 ? 'var(--danger)' : b.allocated > 0 && b.spent / b.allocated > 0.8 ? 'var(--amber)' : 'var(--toggle)' }} /></div>
-                <div className="dim small">{fmt(b.allocated)} given · {fmt(b.spent)} spent</div>
+                <div className="dim small">{formatRound(b.allocated)} given · {formatRound(b.spent)} spent</div>
               </div>
             </div>
           ))}
@@ -310,7 +309,7 @@ export function PotsSection() {
           <div className="card">
             {fam.map((r) => (
               <div key={r.who} className="list-row" style={{ alignItems: 'flex-start' }}>
-                <div className="grow"><div className="row between"><b>{r.who}</b><b className="num" style={{ color: r.left < 0 ? 'var(--amber)' : undefined }}>{r.left >= 0 ? `${fmt(r.left)} left` : `${fmt(-r.left)} extra`}</b></div><div className="dim small">{fmt(r.given)} set aside · {fmt(r.sent)} sent</div></div>
+                <div className="grow"><div className="row between"><b>{r.who}</b><b className="num" style={{ color: r.left < 0 ? 'var(--amber)' : undefined }}>{r.left >= 0 ? `${formatRound(r.left)} left` : `${formatRound(-r.left)} extra`}</b></div><div className="dim small">{formatRound(r.given)} set aside · {formatRound(r.sent)} sent</div></div>
               </div>
             ))}
           </div>
@@ -336,8 +335,8 @@ export function PotsSection() {
             {allocations.slice(0, 6).map((a) => (
               <div key={a.id} className="list-row" style={{ alignItems: 'flex-start' }}>
                 <div className="grow">
-                  <div className="row between"><b>{a.source}</b><b className="num">{fmt(a.amount)}</b></div>
-                  <div className="dim small">{when(a.at)} · {a.splits.map((s) => `${fmt(s.amount)} ${balances.find((b) => b.pot.id === s.pot)?.pot.name ?? ''}`).join(' · ')}{a.saving + a.emergency > 0 ? ` · ${fmt(a.saving + a.emergency)} saved` : ''}</div>
+                  <div className="row between"><b>{a.source}</b><b className="num">{formatRound(a.amount)}</b></div>
+                  <div className="dim small">{when(a.at)} · {a.splits.map((s) => `${formatRound(s.amount)} ${balances.find((b) => b.pot.id === s.pot)?.pot.name ?? ''}`).join(' · ')}{a.saving + a.emergency > 0 ? ` · ${formatRound(a.saving + a.emergency)} saved` : ''}</div>
                 </div>
               </div>
             ))}
@@ -361,7 +360,7 @@ export function IncomePrompt({ hidden }: { hidden: boolean }) {
   return (
     <>
       <div className="card pad col" style={{ gap: 8, borderColor: 'var(--accent)' }}>
-        <b>{hidden ? '••••' : fmt(t.paymentAmount)} came in{t.paymentReceiver ? ` from ${t.paymentReceiver}` : ''}</b>
+        <b>{hidden ? '••••' : formatRound(t.paymentAmount)} came in{t.paymentReceiver ? ` from ${t.paymentReceiver}` : ''}</b>
         <div className="small muted" style={{ lineHeight: 1.5 }}>Decide where it goes: family, bills, savings, your own spending.</div>
         <div className="row" style={{ gap: 8 }}>
           <button className="btn sm grow" onClick={() => setOpen(true)}>Split it now</button>
@@ -379,7 +378,7 @@ export function PotsCard({ hidden, onOpen }: { hidden: boolean; onOpen: () => vo
   const cfg = getPlanSettings()
   const [alloc, setAlloc] = useState(false)
   const [move, setMove] = useState(false)
-  const f = (v: number) => (hidden ? '••••' : fmt(v))
+  const f = (v: number) => (hidden ? '••••' : formatRound(v))
   const personal = balances.find((b) => b.pot.id === 'personal')
   if (!personal) {
     return (
@@ -414,7 +413,7 @@ export function PotsCard({ hidden, onOpen }: { hidden: boolean; onOpen: () => vo
         {balances.filter((b) => b.pot.id !== 'personal').map((b) => <span key={b.pot.id} className="tiny"><span className="muted">{b.pot.name}</span> <b className="num" style={{ color: b.left < 0 ? 'var(--danger)' : undefined }}>{f(b.left)}</b></span>)}
       </div>
       {li.days !== null && li.days >= 35 && (
-        <div className="small" style={{ color: 'var(--amber)', lineHeight: 1.45 }}>No income for {li.days} days. {r.days !== null ? `Your pots last about ${r.days} days, about ${r.withSavings} with savings.` : ''}</div>
+        <div className="small" style={{ color: 'var(--amber)', lineHeight: 1.45 }}>No income for {plural(li.days, 'day')}. {r.days !== null ? `Your pots last about ${plural(r.days, 'day')}, about ${r.withSavings} with savings.` : ''}</div>
       )}
       <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
         <button className="chip on" onClick={() => setAlloc(true)}>+ New income</button>

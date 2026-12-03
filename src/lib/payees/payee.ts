@@ -4,7 +4,8 @@
 import { merchantBrand } from './brands'
 import { isTransferCategory } from '../accounts/accounts'
 
-export const normName = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '')
+import { normName } from './peopleMatch'
+export { normName }
 
 /** Entries that are about a person (family, lent or borrowed money, own-account transfers) never take a brand. */
 const personal = (category?: string) => !!category && (category === 'Family' || isTransferCategory(category))

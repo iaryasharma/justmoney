@@ -4,9 +4,10 @@
 import { guessCategory } from './ai'
 import { buildVendorCategoryMap, isBlockEvent } from '../core/data'
 import { guessIncomeCategory } from '../core/money'
-import { detectAccount, detectUpiApp } from '../accounts/accounts'
+import { detectAccount, detectUpiApp, ownBank } from '../accounts/accounts'
 import { refOf } from './sms'
 import type { NewTransaction, PaymentSource } from '../core/types'
+import { titleCase, smartTitle, parseAmount } from '../core/format'
 
 export interface OcrLine { text: string; top: number; left: number; height: number }
 export interface OcrResult { text: string; lines: OcrLine[] }
@@ -26,15 +27,14 @@ const NUM = String.raw`(\d{1,3}(?:,\d{2,3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)`
 
 const SUCCESS = /\b(paid|completed|successful(?:ly)?|success|sent|debited|payment done|transaction successful|money sent|received|credited)\b/i
 const FAILED = /\b(failed|declined|unsuccessful|payment pending|is pending|transaction pending|cancelled|reversed)\b/i
-const CREDIT = /\b(received from|money received|you received|received ₹|credited to your|refund(?:ed)? to|cashback received)\b/i
+// GPay prints only "Received" over the amount with "From <payer>" below; PhonePe prints "Payment Received"
+const CREDIT = /\b(received from|money received|you received|received ₹|credited to your|refund(?:ed)? to|cashback received)\b|^\s*(?:payment\s+)?received\s*(?:[₹:]|$)/im
 const RECEIPT_KEYS: RegExp[] = [
   /\bgrand\s*total\b/i, /\bto\s*pay\b/i, /\bbill\s*total\b/i, /\btotal\s*(?:amount|payable|paid)\b/i, /\bamount\s*paid\b/i,
   /\border\s*total\b/i, /\bnet\s*(?:amount|payable|total)\b/i, /\bpaid\s*via\b/i, /\btotal\b/i,
 ]
 const NOISE = /^(completed|successful|success|paid|done|share|split|view details|transaction (?:id|details)|upi transaction id|google transaction id|utr|ref(?:erence)?(?: no\.?)?|banking name|from|to|paid to|sent to|received from|debited from|credited to|powered by.*|.*\bupi\b.*id.*)$/i
 
-const titleCase = (s: string) => s.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())
-const money = (s: string) => Number(s.replace(/,/g, ''))
 
 /** Amounts on a line; `marked` ones carry a currency sign. Skips ids, phone numbers, years and times. */
 function amountsIn(line: string) {
@@ -47,7 +47,7 @@ function amountsIn(line: string) {
     if (/^\s?:\d/.test(after) || /^:\d/.test(after) || /:$/.test(before)) continue // time like 10:22
     if (!m[1] && /^\d{9,}$/.test(raw)) continue // transaction ids, phone numbers
     if (!m[1] && /^(19|20)\d{2}$/.test(raw)) continue // years
-    const value = money(raw)
+    const value = parseAmount(raw)
     if (!(value > 0) || value > 1e8) continue
     out.push({ value, marked: !!m[1] })
   }
@@ -90,7 +90,7 @@ function cleanName(s: string) {
   n = n.replace(/^(mr|ms|mrs|m\/s)\.?\s+/i, '').replace(/[:\-–]+$/, '').trim()
   if (!/[a-z]{2}/i.test(n) || NOISE.test(n) || amountsIn(n).some((a) => a.marked)) return ''
   if (n.length > 40) n = n.slice(0, 40).trim()
-  return n === n.toUpperCase() || n === n.toLowerCase() ? titleCase(n) : n
+  return smartTitle(n)
 }
 
 function payeeOf(lines: string[], credit: boolean): string {
@@ -237,6 +237,7 @@ export function parseScreenshot(ocr: OcrResult): ScreenshotParse {
     paymentSource: sourceOf(text),
     paymentMethodId: detectAccount(text) ?? undefined,
     paymentApp: detectUpiApp(text, name) ?? undefined,
+    bank: ownBank(text) ?? undefined,
     timestamp: when?.ts,
     ref: refOf(text),
     ...(when && !when.hasTime ? { timeUnknown: true } : {}),

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { DateInput } from '../components/ui/DateInput'
 import BrandLogo from '../components/ui/BrandLogo'
 import { merchantLogo } from '../lib/payees/brands'
@@ -34,7 +34,7 @@ import { netWorth } from '../lib/invest/invest'
 import { activeHoldIds } from '../lib/accounts/holds'
 import { accountBalance, tracksBalance } from '../lib/accounts/accounts'
 import { spendable as spendableOf } from '../lib/core/money'
-import { formatPrice, formatPriceCompact, getCurrency, monthShort } from '../lib/core/format'
+import { formatPrice, formatPriceCompact, formatRound, getCurrency, monthShort, plural } from '../lib/core/format'
 import { compareRegimes, STANDARD_DEDUCTION, TAX_YEAR, TAX_YEAR_LONG, WAYS_TO_SAVE, type TaxResult } from '../lib/plan/tax'
 import { detectRecurring, priceChanges, type RecurringDebit } from '../lib/payees/recurring'
 import { reminderSubtitle, WEEKDAYS, notificationsGranted, requestNotificationPermission } from '../lib/notify/notify'
@@ -325,7 +325,11 @@ function CreditCardPage({ onBack }: { onBack: () => void }) {
   return (
     <div className="page">
       <PageHeader title="Credit card" onBack={onBack} />
-      <div className="field"><label>Total credit limit</label><input className="input num" inputMode="numeric" value={limit || ''} onChange={(e) => setLimit(Number(e.target.value.replace(/\D/g, '')) || 0)} placeholder="e.g. 200000" /></div>
+      <p className="muted small" style={{ marginTop: 0 }}>See how much of your limit you use, and get a nudge before the bill is due.</p>
+      <div className="card pad col" style={{ gap: 6 }}>
+        <div className="field" style={{ margin: 0 }}><label>Total credit limit</label><input className="input num" inputMode="numeric" aria-label="Total credit limit" value={limit ? limit.toLocaleString('en-IN') : ''} onChange={(e) => setLimit(Number(e.target.value.replace(/\D/g, '')) || 0)} placeholder="e.g. 2,00,000" /></div>
+        <div className="dim tiny">All your cards added together. Using under 30% of it is a healthy range for your credit score.</div>
+      </div>
       {limit > 0 && (
         <div className="card pad col" style={{ marginTop: 16, gap: 12 }}>
           <div className="label">This month</div>
@@ -348,12 +352,17 @@ function CreditCardPage({ onBack }: { onBack: () => void }) {
         {cyc && (
           <div className="col" style={{ gap: 8 }}>
             <div className="row between"><span className="muted small">This cycle ({new Date(cyc.start).getDate()} {monthShort(new Date(cyc.start).getMonth())} – {new Date(cyc.statement).getDate()} {monthShort(new Date(cyc.statement).getMonth())})</span><b className="num">{formatPrice(cycleSpend, { round: true })}</b></div>
-            <div className="row between small"><span className="muted">Statement in</span><b>{Math.max(0, daysTo(cyc.statement))} day{daysTo(cyc.statement) === 1 ? '' : 's'}</b></div>
-            <div className="row between small"><span className="muted">Pay by {new Date(cyc.due).getDate()} {monthShort(new Date(cyc.due).getMonth())}</span><b style={{ color: daysTo(cyc.due) <= 3 ? 'var(--danger)' : undefined }}>{daysTo(cyc.due)} day{daysTo(cyc.due) === 1 ? '' : 's'} left</b></div>
+            <div className="row between small"><span className="muted">Statement in</span><b>{plural(Math.max(0, daysTo(cyc.statement)), 'day')}</b></div>
+            <div className="row between small"><span className="muted">Pay by {new Date(cyc.due).getDate()} {monthShort(new Date(cyc.due).getMonth())}</span><b style={{ color: daysTo(cyc.due) <= 3 ? 'var(--danger)' : undefined }}>{daysTo(cyc.due) < 0 ? 'Overdue?' : daysTo(cyc.due) === 0 ? 'Due today' : `${plural(daysTo(cyc.due), 'day')} left`}</b></div>
           </div>
         )}
       </div>
-      {spend === 0 && <p className="muted small" style={{ marginTop: 16 }}>No credit-card spend tagged yet. Add a Credit Card in Payment methods and tag transactions with it, or mention “card” when adding.</p>}
+      {spend === 0 && (
+        <div className="empty small" style={{ padding: '24px 12px' }}>
+          <b>No card spend yet</b>
+          Add a credit card under Accounts &amp; cards and pick it when you add a payment, or say “card” in the entry, and this month’s use shows up here.
+        </div>
+      )}
     </div>
   )
 }
@@ -364,7 +373,7 @@ function TaxSaver() {
   const u = useMemo(() => taxSaverUsage(txns), [txns])
   return (
     <div className="card pad col" style={{ marginTop: 14, gap: 12 }}>
-      <div className="row between"><b>Tax-saving so far</b><span className="dim small">{u.label} · {u.daysLeft} days to 31 Mar</span></div>
+      <div className="row between"><b>Tax-saving so far</b><span className="dim small">{u.label} · {plural(u.daysLeft, 'day')} to 31 Mar</span></div>
       {u.sections.map((s) => (
         <div key={s.key} className="col" style={{ gap: 5 }}>
           <div className="row between small"><span>{s.label}</span><span className="num"><b>{formatPrice(s.used, { round: true })}</b> <span className="dim">/ {formatPrice(s.limit, { round: true })}</span></span></div>
@@ -390,8 +399,8 @@ function TaxPage({ onBack }: { onBack: () => void }) {
     <div className="page">
       <PageHeader title="Tax estimator" onBack={onBack} />
       <div className="col">
-        <div className="field"><label>Annual income</label><input className="input num" aria-label="Annual income" inputMode="numeric" value={gross || ''} onChange={(e) => setGross(Number(e.target.value.replace(/\D/g, '')) || 0)} /></div>
-        <div className="field"><label>Deductions (old regime: 80C, 80D, HRA…)</label><input className="input num" aria-label="Deductions" inputMode="numeric" value={ded || ''} onChange={(e) => setDed(Number(e.target.value.replace(/\D/g, '')) || 0)} /></div>
+        <div className="field"><label>Annual income</label><input className="input num" aria-label="Annual income" inputMode="numeric" value={gross ? gross.toLocaleString('en-IN') : ''} placeholder="e.g. 9,60,000" onChange={(e) => setGross(Number(e.target.value.replace(/\D/g, '')) || 0)} /></div>
+        <div className="field"><label>Deductions (old regime: 80C, 80D, HRA…)</label><input className="input num" aria-label="Deductions" inputMode="numeric" value={ded ? ded.toLocaleString('en-IN') : ''} placeholder="0" onChange={(e) => setDed(Number(e.target.value.replace(/\D/g, '')) || 0)} /></div>
       </div>
       <div className="row" style={{ marginTop: 16, alignItems: 'stretch' }}><RegimeCol r={c.new} cheaper={c.cheaper} /><RegimeCol r={c.old} cheaper={c.cheaper} /></div>
       <TaxSaver />
@@ -493,7 +502,7 @@ function SubscriptionsPage({ onBack }: { onBack: () => void }) {
           <div className="section-label">Looks cancelled</div>
           <div className="card pad col" style={{ gap: 8 }}>
             {stopped.map((r) => (
-              <div key={r.key} className="row between small"><span>{r.receiver}</span><span className="dim">last charged {Math.round((Date.now() - r.lastChargedAt) / 86400000)} days ago · {formatPrice(r.amount, { round: true })}</span></div>
+              <div key={r.key} className="row between small"><span>{r.receiver}</span><span className="dim">last charged {plural(Math.round((Date.now() - r.lastChargedAt) / 86400000), 'day')} ago · {formatPrice(r.amount, { round: true })}</span></div>
             ))}
             <div className="dim tiny">No charge on the usual date, so these are not counted or reminded. They come back if the charge returns.</div>
           </div>
@@ -518,7 +527,7 @@ function RecurringGroup({ title, items, prefs, onToggle, tracked, onTrack }: {
           <div key={r.key} className="card pad col" style={{ gap: 8 }}>
             <div className="row between">
               <div className="row" style={{ gap: 10 }}><BrandLogo src={merchantLogo(r.receiver)} size={36} radius={10} /><div><div style={{ fontWeight: 600 }}>{r.receiver}</div><div className="dim small">{r.cadence.toLowerCase()} · Seen {r.occurrences}× — detected as recurring</div></div></div>
-              <div style={{ textAlign: 'right' }}><div className="num" style={{ fontWeight: 600 }}>{formatPrice(r.amount)}</div><div className="tiny" style={{ color: daysLeft <= 3 ? 'var(--amber)' : 'var(--text-45)' }}>{daysLeft < 0 ? 'Overdue?' : daysLeft <= 3 ? 'Due soon' : `in ${daysLeft} days`}</div></div>
+              <div style={{ textAlign: 'right' }}><div className="num" style={{ fontWeight: 600 }}>{formatPrice(r.amount)}</div><div className="tiny" style={{ color: daysLeft <= 3 ? 'var(--amber)' : 'var(--text-45)' }}>{daysLeft < 0 ? 'Overdue?' : daysLeft <= 3 ? 'Due soon' : `in ${plural(daysLeft, 'day')}`}</div></div>
             </div>
             <div className="row between small"><span className="muted">Notify me {prefs.leadDays}d before</span><Toggle on={prefs.enabledKeys.includes(r.key)} label={`Notify me before ${r.receiver}`} onChange={(v) => onToggle(r.key, v, daysLeft)} /></div>
             {r.cadence !== 'QUARTERLY' && (tracked(r.receiver)
@@ -548,29 +557,43 @@ function FdPage({ onBack }: { onBack: () => void }) {
     // RD: each monthly instalment compounds quarterly for its remaining tenure
     maturity = Array.from({ length: n }, (_, i) => amount * Math.pow(1 + r / 4, (4 * (n - i)) / 12)).reduce((a, b) => a + b, 0)
   }
+  const gain = maturity - invested
+  const sliders = mode === 'FD'
+    ? { label: 'Deposit', min: 1000, max: 5000000, step: 1000, ends: [formatRound(1000), formatRound(5000000)] as [string, string] }
+    : { label: 'Monthly deposit', min: 500, max: 200000, step: 500, ends: [formatRound(500), formatRound(200000)] as [string, string] }
   return (
     <div className="page">
       <PageHeader title="FD & RD" onBack={onBack} />
       <div className="segmented"><button className={mode === 'FD' ? 'on' : ''} onClick={() => { setMode('FD'); setAmount(100000) }}>Fixed deposit</button><button className={mode === 'RD' ? 'on' : ''} onClick={() => { setMode('RD'); setAmount(5000) }}>Recurring deposit</button></div>
-      <div className="col" style={{ marginTop: 18, gap: 18 }}>
-        <Slider label={mode === 'FD' ? 'Deposit' : 'Monthly deposit'} value={amount} min={mode === 'FD' ? 1000 : 500} max={mode === 'FD' ? 5000000 : 200000} step={mode === 'FD' ? 1000 : 500} onChange={setAmount} fmt={(v) => formatPrice(v)} />
-        <Slider label="Interest rate (p.a.)" value={rate} min={3} max={10} step={0.05} onChange={setRate} fmt={(v) => `${v.toFixed(2)}%`} />
-        <Slider label="Tenure" value={years} min={0.5} max={10} step={0.5} onChange={setYears} fmt={(v) => `${v} yr${v === 1 ? '' : 's'}`} />
+
+      {/* the answer stays on top, so it is in view while a slider moves */}
+      <div className="card calc-hero" style={{ marginTop: 16 }} aria-live="polite">
+        <span className="muted small">You get at maturity</span>
+        <span className="big num">{formatRound(maturity)}</span>
+        <div className="calc-bar" aria-hidden="true"><i className="inv" style={{ flexGrow: invested }} /><i className="int" style={{ flexGrow: Math.max(gain, 0) }} /></div>
+        <div className="calc-legend">
+          <span>Invested<b>{formatRound(invested)}</b></span>
+          <span className="gain">Interest earned<b style={{ color: 'var(--credit)' }}>+{formatRound(gain)}</b></span>
+        </div>
       </div>
-      <div className="card pad col" style={{ marginTop: 20, gap: 8 }}>
-        <div className="row between"><span className="muted">Invested</span><b className="num">{formatPrice(invested, { round: true })}</b></div>
-        <div className="row between"><span className="muted">Interest earned</span><b className="num" style={{ color: 'var(--credit)' }}>{formatPrice(maturity - invested, { round: true })}</b></div>
-        <div className="row between" style={{ borderTop: '1px solid var(--divider)', paddingTop: 10 }}><span>Maturity value</span><span className="h2 num">{formatPrice(maturity, { round: true })}</span></div>
+
+      <div className="col" style={{ marginTop: 22, gap: 22 }}>
+        <Slider label={sliders.label} value={amount} min={sliders.min} max={sliders.max} step={sliders.step} onChange={setAmount} fmt={(v) => formatPrice(v)} ends={sliders.ends} />
+        <Slider label="Interest rate (p.a.)" value={rate} min={3} max={10} step={0.05} onChange={setRate} fmt={(v) => `${v.toFixed(2)}%`} ends={['3%', '10%']} />
+        <Slider label="Tenure" value={years} min={0.5} max={10} step={0.5} onChange={setYears} fmt={(v) => (v < 1 ? '6 months' : `${v} year${v === 1 ? '' : 's'}`)} ends={['6 months', '10 years']} />
       </div>
-      <p className="dim tiny">Uses quarterly compounding, as most Indian banks do. TDS isn’t deducted.</p>
+      <p className="dim tiny" style={{ marginTop: 18 }}>Uses quarterly compounding, as most Indian banks do. TDS isn’t deducted. An estimate, not a bank quote.</p>
     </div>
   )
 }
 
-function Slider({ label, value, min, max, step, onChange, fmt }: { label: string; value: number; min: number; max: number; step: number; onChange: (v: number) => void; fmt: (v: number) => ReactNode }) {
+function Slider({ label, value, min, max, step, onChange, fmt, ends }: { label: string; value: number; min: number; max: number; step: number; onChange: (v: number) => void; fmt: (v: number) => ReactNode; ends?: [string, string] }) {
+  const pct = `${((value - min) / (max - min)) * 100}%`
   return (
-    <div className="field"><div className="row between"><label>{label}</label><b className="num">{fmt(value)}</b></div>
-      <input type="range" aria-label={label} min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} style={{ accentColor: 'var(--accent)' }} /></div>
+    <div className="calc-dial"><div className="row between"><label>{label}</label><b className="num">{fmt(value)}</b></div>
+      <input className="range" type="range" aria-label={label} min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} style={{ '--pct': pct } as CSSProperties} />
+      {ends && <div className="range-ends"><span>{ends[0]}</span><span>{ends[1]}</span></div>}
+    </div>
   )
 }
 

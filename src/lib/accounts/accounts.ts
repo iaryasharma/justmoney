@@ -19,29 +19,29 @@ export const isTransferCategory = (c: string) => c === SELF_TRANSFER || c === LO
 /* ---------- banks ---------- */
 
 /** Checked in order: "State Bank of India" must win over "Bank of India", etc. */
-export const BANKS: { short: string; full: string; re: RegExp }[] = [
-  { short: 'Kotak', full: 'Kotak Mahindra Bank', re: /\bkotak\b|\bkmbl\b|\bkkbk0/i },
-  { short: 'UCO', full: 'UCO Bank', re: /\buco\b/i },
-  { short: 'SBI', full: 'State Bank of India', re: /\bsbi\b|state bank/i },
-  { short: 'HDFC', full: 'HDFC Bank', re: /\bhdfc\b/i },
-  { short: 'ICICI', full: 'ICICI Bank', re: /\bicici\b/i },
-  { short: 'Axis', full: 'Axis Bank', re: /\baxis bank\b|\baxis\b(?!\s*(?:ltd )?upi)/i },
-  { short: 'PNB', full: 'Punjab National Bank', re: /\bpnb\b|punjab national/i },
-  { short: 'BoB', full: 'Bank of Baroda', re: /bank of baroda|\bbob\b/i },
-  { short: 'Canara', full: 'Canara Bank', re: /\bcanara\b/i },
-  { short: 'Union', full: 'Union Bank of India', re: /union bank/i },
-  { short: 'IDFC First', full: 'IDFC First Bank', re: /\bidfc\b/i },
-  { short: 'Yes', full: 'Yes Bank', re: /\byes bank\b/i },
-  { short: 'IndusInd', full: 'IndusInd Bank', re: /\bindusind\b/i },
-  { short: 'Federal', full: 'Federal Bank', re: /\bfederal bank\b/i },
-  { short: 'IDBI', full: 'IDBI Bank', re: /\bidbi\b/i },
-  { short: 'Indian Overseas', full: 'Indian Overseas Bank', re: /indian overseas|\biob\b/i },
-  { short: 'Central', full: 'Central Bank of India', re: /central bank/i },
-  { short: 'Indian Bank', full: 'Indian Bank', re: /\bindian bank\b/i },
-  { short: 'BOI', full: 'Bank of India', re: /bank of india|\bboi\b/i },
-  { short: 'AU', full: 'AU Small Finance Bank', re: /\bau small|\bau bank\b/i },
-  { short: 'RBL', full: 'RBL Bank', re: /\brbl\b/i },
-  { short: 'Bandhan', full: 'Bandhan Bank', re: /\bbandhan\b/i },
+export const BANKS: { short: string; /** How the bank's SMS sender id starts ("HDFCBK", "ICICIB"), when it has one. */ code?: string; full: string; re: RegExp }[] = [
+  { short: 'Kotak', code: 'KOTAK|KMB', full: 'Kotak Mahindra Bank', re: /\bkotak\b|\bkmbl\b|\bkkbk0/i },
+  { short: 'UCO', code: 'UCO', full: 'UCO Bank', re: /\buco\b/i },
+  { short: 'SBI', code: 'SBI', full: 'State Bank of India', re: /\bsbi\b|state bank/i },
+  { short: 'HDFC', code: 'HDFC', full: 'HDFC Bank', re: /\bhdfc\b/i },
+  { short: 'ICICI', code: 'ICIC', full: 'ICICI Bank', re: /\bicici\b/i },
+  { short: 'Axis', code: 'AXIS', full: 'Axis Bank', re: /\baxis bank\b|\baxis\b(?!\s*(?:ltd )?upi)/i },
+  { short: 'PNB', code: 'PNB', full: 'Punjab National Bank', re: /\bpnb\b|punjab national/i },
+  { short: 'BoB', code: 'BOB|BARODA', full: 'Bank of Baroda', re: /bank of baroda|\bbob\b/i },
+  { short: 'Canara', code: 'CAN', full: 'Canara Bank', re: /\bcanara\b/i },
+  { short: 'Union', code: 'UBI|UNION', full: 'Union Bank of India', re: /union bank/i },
+  { short: 'IDFC First', code: 'IDFC', full: 'IDFC First Bank', re: /\bidfc\b/i },
+  { short: 'Yes', code: 'YES', full: 'Yes Bank', re: /\byes bank\b/i },
+  { short: 'IndusInd', code: 'INDUS', full: 'IndusInd Bank', re: /\bindusind\b/i },
+  { short: 'Federal', code: 'FED', full: 'Federal Bank', re: /\bfederal bank\b/i },
+  { short: 'IDBI', code: 'IDBI', full: 'IDBI Bank', re: /\bidbi\b/i },
+  { short: 'Indian Overseas', code: 'IOB', full: 'Indian Overseas Bank', re: /indian overseas|\biob\b/i },
+  { short: 'Central', code: 'CBI|CENTRAL', full: 'Central Bank of India', re: /central bank/i },
+  { short: 'Indian Bank', code: 'INDIAN', full: 'Indian Bank', re: /\bindian bank\b/i },
+  { short: 'BOI', code: 'BOI', full: 'Bank of India', re: /bank of india|\bboi\b/i },
+  { short: 'AU', code: 'AUBANK|AUSFB', full: 'AU Small Finance Bank', re: /\bau small|\bau bank\b/i },
+  { short: 'RBL', code: 'RBL', full: 'RBL Bank', re: /\brbl\b/i },
+  { short: 'Bandhan', code: 'BANDHAN|BDN', full: 'Bandhan Bank', re: /\bbandhan\b/i },
   { short: 'Paytm Payments', full: 'Paytm Payments Bank', re: /paytm payments bank/i },
   { short: 'Airtel Payments', full: 'Airtel Payments Bank', re: /airtel payments bank/i },
   { short: 'Jio Payments', full: 'Jio Payments Bank', re: /jio payments bank/i },
@@ -50,6 +50,25 @@ export const BANKS: { short: string; full: string; re: RegExp }[] = [
 
 export function detectBank(text: string): string | null {
   return BANKS.find((b) => b.re.test(text))?.short ?? null
+}
+
+/**
+ * The bank the money moved through. A bank named next to "from / debited from / credited to / paid via" is the user's own; otherwise a text
+ * that names exactly one bank. Several banks with no such cue (the payee's bank is printed too) say nothing, so no bank is claimed.
+ */
+export function ownBank(text: string): string | null {
+  const ifsc = bankFromIfsc(text)
+  if (ifsc) return ifsc
+  const cue = text.match(/\b(?:debited from|credited to|paid from|paid (?:via|using|with)|using|via|from|received in|sent from|spent on)\b[^\n]{0,45}/gi) ?? []
+  for (const c of cue) { const b = detectBank(c); if (b) return b }
+  const named = BANKS.filter((b) => b.re.test(text))
+  return named.length === 1 ? named[0].short : null
+}
+
+/** The bank behind an SMS sender id ("HDFCBK", "VM-ICICIB-S"): many alerts never print the bank's name. Read from the same BANKS table. */
+export function bankFromSender(sender: string): string | null {
+  const id = sender.replace(/^sms:/i, '').replace(/^[A-Z]{2}-/i, '').replace(/-[A-Z]$/i, '')
+  return BANKS.find((b) => b.code && new RegExp(`^(?:${b.code})`, 'i').test(id))?.short ?? null
 }
 
 /** IFSC prefixes (first 4 letters) → bank. An IFSC names the account's own branch, so it beats any name in the text. */
@@ -136,6 +155,10 @@ export const APP_MARKERS: [string, RegExp][] = [
   ['WhatsApp Pay', /whatsapp\s?pay|payments on whatsapp/i],
   ['Navi', /\bnavi\b/i],
   ['Freecharge', /freecharge/i],
+  // a receipt that prints only "WhatsApp" (its payments screen), PhonePe's own transaction id (T + 16-20 digits), and the banks' own apps
+  ['WhatsApp Pay', /\bwhatsapp\b/i],
+  ['PhonePe', /\bT\d{16,22}\b/],
+  ['Bank app', /\byono\b|pay\s?zapp|\bimobile\b|\bkotak\s?811\b|mobile banking|net\s?banking/i],
 ]
 
 /**
@@ -154,6 +177,7 @@ export function enrichFromText<T extends NewTransaction>(tx: T, rawText: string)
     ...tx,
     paymentMethodId: tx.paymentMethodId ?? detectAccount(rawText) ?? undefined,
     paymentApp: tx.paymentApp ?? detectUpiApp(rawText, tx.paymentReceiver) ?? undefined,
+    bank: tx.bank ?? ownBank(rawText) ?? undefined,
   }
 }
 

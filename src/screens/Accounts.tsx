@@ -60,7 +60,7 @@ export default function AccountsPage({ onBack }: { onBack: () => void }) {
       </button>
 
       <div className="col" style={{ marginTop: 14 }}>
-        {methods.length === 0 && <div className="empty"><b>No accounts yet</b>Add your bank accounts (e.g. Kotak, UCO) with their current balance, plus cards and cash. Payments from SMS and screenshots are matched to them automatically.</div>}
+        {methods.length === 0 && <div className="empty"><b>No accounts yet</b>Add your bank accounts (e.g. Kotak, UCO) with their current balance, plus cards and cash. Payments from SMS and screenshots are matched to them automatically.<div style={{ marginTop: 16 }}><button className="btn" onClick={() => setSheet('add')}><Icon name="plus" size={16} /> Add an account</button></div></div>}
         {methods.map((m) => {
           const count = txns.filter((t) => t.paymentMethodId === m.id).length
           const spent = txns.filter((t) => t.paymentMethodId === m.id && t.paymentType === 'DEBIT' && !isTransferCategory(t.paymentCategory) && t.timestamp >= monthStart).reduce((a, t) => a + t.paymentAmount, 0)

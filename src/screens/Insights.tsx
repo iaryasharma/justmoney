@@ -3,7 +3,7 @@ import { buzz, Donut, Icon, Spinner } from '../components/ui/ui'
 import { CountUp } from '../components/ui/CountUp'
 import { useStored, KEYS } from '../lib/core/storage'
 import { aiReady, ensureMinSuggestions, generateInsights, localInsights } from '../lib/capture/ai'
-import { formatPrice, getCurrency, monthKey, monthShort } from '../lib/core/format'
+import { formatPrice, getCurrency, monthKey, monthShort, formatRound } from '../lib/core/format'
 import { categoryColor, categoryIcon, getCategories } from '../lib/core/data'
 import { MonthPicker, monthTxns } from './Home'
 import Trends from '../components/ui/Trends'
@@ -108,11 +108,11 @@ export default function Insights() {
 
       <div className="card pad ins-hero">
         <div className="row between"><span className="label">Spent in {monthShort(sel.month)}</span>{deltaOf(total, prevTotal) && <Delta d={deltaOf(total, prevTotal)!} />}</div>
-        <div className="ins-hero-amt num"><CountUp value={total} format={fmt} /></div>
+        <div className="ins-hero-amt num"><CountUp value={total} format={formatRound} /></div>
         <div className="ins-mini">
-          <div><span>Received</span><b className="num" style={{ color: 'var(--credit)' }}><CountUp value={credits} format={fmt} /></b></div>
-          <div><span>Family and bills</span><b className="num"><CountUp value={committedTotal} format={fmt} /></b></div>
-          <div><span>Per day</span><b className="num"><CountUp value={daily} format={fmt} /></b></div>
+          <div><span>Received</span><b className="num" style={{ color: 'var(--credit)' }}><CountUp value={credits} format={formatRound} /></b></div>
+          <div><span>Family and bills</span><b className="num"><CountUp value={committedTotal} format={formatRound} /></b></div>
+          <div><span>Per day</span><b className="num"><CountUp value={daily} format={formatRound} /></b></div>
         </div>
       </div>
 
@@ -235,7 +235,6 @@ export default function Insights() {
 }
 
 const TABS = [{ id: 'overview', label: 'Overview' }, { id: 'insights', label: 'Insights' }, { id: 'trends', label: 'Trends' }] as const
-const fmt = (v: number) => formatPrice(v, { round: true })
 
 type DeltaT = { pct: number; up: boolean } | null
 /** Change vs last month; null when there is nothing to compare with. */

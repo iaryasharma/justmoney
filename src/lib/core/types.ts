@@ -25,6 +25,8 @@ export interface Transaction {
   recurringId?: string
   /** UPI / wallet app used, e.g. "PhonePe", "Google Pay". */
   paymentApp?: string | null
+  /** The bank the money moved through, read from the message or screen, when no saved account matched ("HDFC", "Kotak"). */
+  bank?: string
   /** Added automatically from a payment notification. */
   autoCaptured?: boolean
   /** An auto-captured payment the user has looked at (or fixed). */
@@ -62,7 +64,7 @@ export interface Transaction {
 }
 
 export type NewTransaction = Pick<Transaction, 'paymentAmount' | 'paymentType' | 'paymentReceiver' | 'paymentCategory'> &
-  Partial<Pick<Transaction, 'timestamp' | 'paymentSource' | 'paymentMethodId' | 'note' | 'originalAmount' | 'originalCurrency' | 'recurringId' | 'paymentApp' | 'autoCaptured' | 'timeUnknown' | 'loanId' | 'ref' | 'seenIn' | 'payeeId'>> &
+  Partial<Pick<Transaction, 'timestamp' | 'paymentSource' | 'paymentMethodId' | 'note' | 'originalAmount' | 'originalCurrency' | 'recurringId' | 'paymentApp' | 'bank' | 'autoCaptured' | 'timeUnknown' | 'loanId' | 'ref' | 'seenIn' | 'payeeId'>> &
   /** The user picked the category themselves, so rules must not override it (not stored). */
   { manualCategory?: boolean }
 

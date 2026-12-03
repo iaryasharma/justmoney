@@ -15,7 +15,7 @@ describe('splitting a payment from its edit sheet', () => {
   beforeEach(() => { for (const k of [KEYS.transactions, KEYS.splitProjects, KEYS.splitPeople, KEYS.splitTransactions, KEYS.splits]) write(k, []) })
 
   it('keeps only your share as spending, and the group says the friends owe you', () => {
-    const g = newSplitGroup('Dinner', 'Arya', ['Rohan', 'Meera'])
+    const g = newSplitGroup('Dinner', 'Asha', ['Rohan', 'Meera'])
     const t = add(900)
     expect(splitPayment(t, g, people(g).map((p) => p.id))).toBe(300)
     expect(spent()).toBe(300)
@@ -25,14 +25,14 @@ describe('splitting a payment from its edit sheet', () => {
   })
 
   it('paid all of it for the others: none of it is yours', () => {
-    const g = newSplitGroup('Gift', 'Arya', ['Rohan'])
+    const g = newSplitGroup('Gift', 'Asha', ['Rohan'])
     const t = add(500)
     expect(splitPayment(t, g, people(g).filter((p) => !p.isCurrentUser).map((p) => p.id))).toBe(0)
     expect(spent()).toBe(0)
   })
 
   it('removing the split brings the full amount back and drops the group expense', () => {
-    const g = newSplitGroup('Cab', 'Arya', ['Rohan'])
+    const g = newSplitGroup('Cab', 'Asha', ['Rohan'])
     const t = add(401)
     splitPayment(t, g, people(g).map((p) => p.id))
     unsplitPayment(getAll().find((x) => x.id === t.id)!)
@@ -43,7 +43,7 @@ describe('splitting a payment from its edit sheet', () => {
 
   it('splits a payment without a group between you and friends', () => {
     const t = add(600)
-    const mine = splitPaymentWithoutGroup(t, ['Rohan', 'Meera'], 'Arya')
+    const mine = splitPaymentWithoutGroup(t, ['Rohan', 'Meera'], 'Asha')
     expect(mine).toBe(200)
     expect(spent()).toBe(200)
     expect(getAll().reduce((a, x) => a + x.paymentAmount, 0)).toBe(600)
@@ -56,7 +56,7 @@ describe('splitting a payment from its edit sheet', () => {
 
   it('uses the exact shares given, and undoing puts the category back', () => {
     const t = add(600)
-    expect(splitPaymentWithoutGroup(t, ['Rohan', 'Meera'], 'Arya', { me: 100, Rohan: 300, Meera: 200 })).toBe(100)
+    expect(splitPaymentWithoutGroup(t, ['Rohan', 'Meera'], 'Asha', { me: 100, Rohan: 300, Meera: 200 })).toBe(100)
     expect(spent()).toBe(100)
     unsplitPayment(getAll().find((x) => x.id === t.id)!)
     expect(getAll()[0]).toMatchObject({ paymentAmount: 600, paymentCategory: 'Food' })
@@ -64,7 +64,7 @@ describe('splitting a payment from its edit sheet', () => {
 
   it('a payment entirely for friends is not your spending, and undoing it restores its category', () => {
     const t = add(500)
-    expect(splitPaymentWithoutGroup(t, ['Rohan'], 'Arya', { me: 0, Rohan: 500 })).toBe(0)
+    expect(splitPaymentWithoutGroup(t, ['Rohan'], 'Asha', { me: 0, Rohan: 500 })).toBe(0)
     expect(spent()).toBe(0)
     unsplitPayment(getAll().find((x) => x.id === t.id)!)
     expect(getAll()[0]).toMatchObject({ paymentAmount: 500, paymentCategory: 'Food', splitTxnId: undefined, splitCategory: undefined })
@@ -72,14 +72,14 @@ describe('splitting a payment from its edit sheet', () => {
 
   it('a payment that is already split is not split again', () => {
     const t = add(300)
-    splitPaymentWithoutGroup(t, ['Rohan'], 'Arya')
+    splitPaymentWithoutGroup(t, ['Rohan'], 'Asha')
     const ledgerRows = read<SplitTxn[]>(KEYS.splitTransactions, []).length
-    expect(splitPaymentWithoutGroup(getAll().find((x) => x.id === t.id)!, ['Meera'], 'Arya')).toBeNull()
+    expect(splitPaymentWithoutGroup(getAll().find((x) => x.id === t.id)!, ['Meera'], 'Asha')).toBeNull()
     expect(read<SplitTxn[]>(KEYS.splitTransactions, [])).toHaveLength(ledgerRows)
   })
 
   it('a friend who paid: you owe your half in a private ledger with them', () => {
-    expect(splitWithoutGroup({ amount: 300, description: 'Cab', friends: ['Rohan'], paidBy: 'Rohan', selfName: 'Arya' })).toMatchObject({ myShare: 150 })
+    expect(splitWithoutGroup({ amount: 300, description: 'Cab', friends: ['Rohan'], paidBy: 'Rohan', selfName: 'Asha' })).toMatchObject({ myShare: 150 })
     const b = friendBalances(read<SplitProject[]>(KEYS.splitProjects, []), read<SplitPerson[]>(KEYS.splitPeople, []), read<SplitTxn[]>(KEYS.splitTransactions, []), read<SplitRow[]>(KEYS.splits, []))
     expect(b).toEqual([expect.objectContaining({ amount: 150, direction: 'you-owe', project: expect.objectContaining({ direct: true, name: 'Rohan' }) })])
   })

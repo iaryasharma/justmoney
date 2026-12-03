@@ -16,8 +16,8 @@ describe('Kotak messages', () => {
     expect(parseBankSms(ram)).toMatchObject({ paymentType: 'DEBIT', paymentAmount: 100, paymentReceiver: 'Ram Jagtap', ref: '666915186642', paymentMethodId: 'b' })
   })
   it('read money received: who sent it, how much, the account', () => {
-    const got = 'Received Rs.5.00 from ARYA SHARMA in your Kotak811 a/c XX1322 on 30-Oct-26. UPI ref no. 617128229511. View balance: https://kotk.in/KOTAKD/ -Kotak'
-    expect(parseBankSms(got)).toMatchObject({ paymentType: 'CREDIT', paymentAmount: 5, paymentReceiver: 'Arya Sharma', ref: '617128229511', paymentMethodId: 'b' })
+    const got = 'Received Rs.5.00 from TEST SENDER in your Kotak811 a/c XX1322 on 30-Oct-26. UPI ref no. 617128229511. View balance: https://kotk.in/KOTAKD/ -Kotak'
+    expect(parseBankSms(got)).toMatchObject({ paymentType: 'CREDIT', paymentAmount: 5, paymentReceiver: 'Test Sender', ref: '617128229511', paymentMethodId: 'b' })
   })
   it('find the reference in other wordings', () => {
     expect(refOf('UPI Ref No. 123456789012')).toBe('123456789012')

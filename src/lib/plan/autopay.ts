@@ -2,6 +2,7 @@
 // Setting a mandate up moves no money, so it is never an expense and never frozen money. Each charge arrives later as an ordinary debit.
 import { read, write, uid, KEYS } from '../core/storage'
 import type { AutoPay } from '../core/types'
+import { smartTitle } from '../core/format'
 
 /** Wording that marks a subscription-style mandate (as opposed to the one-off mandate that blocks money for an IPO). */
 export const AUTOPAY_WORDS = /\b(?:auto\s?-?pay|recurring|subscription|frequency|monthly|yearly|annually|weekly|quarterly|every\s+(?:month|week|year)|as\s+presented|next\s+(?:debit|charge))\b/i
@@ -17,10 +18,9 @@ export const isAutopaySetup = (text: string) => /\b(?:mandate|auto\s?-?pay|stand
 /** A message saying a mandate was cancelled (could be an AutoPay or an IPO one: the caller checks for held money). */
 export const endsMandate = (text: string) => /\bmandate\b/i.test(text) && ENDED.test(text) && !IPO_WORDS.test(text)
 
-const titleCase = (s: string) => s.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())
 const clean = (s: string) => {
   const m = s.replace(/\b(?:upi|autopay|auto pay|mandate|the|your|a|an|is|has|been|was)\b/gi, ' ').replace(/[^A-Za-z0-9&.' -]/g, ' ').replace(/\s+/g, ' ').trim()
-  return m === m.toUpperCase() || m === m.toLowerCase() ? titleCase(m) : m
+  return smartTitle(m)
 }
 
 function nameOf(text: string): string {

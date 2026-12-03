@@ -2,7 +2,7 @@
 // plus no-spend streaks and the weekly challenge.
 import { detectRecurring, priceChanges, CADENCE_DAYS } from '../payees/recurring'
 import { committedCategories, isPersonalSpend } from '../core/money'
-import { formatPrice } from '../core/format'
+import { formatRound } from '../core/format'
 import type { Commitment, Transaction } from '../core/types'
 
 export interface SaveTip { key: string; icon: string; title: string; body: string; /** rough saving per year */ yearly: number }
@@ -12,7 +12,6 @@ const inMonth = (list: Transaction[], y: number, m: number) => {
   const a = new Date(y, m, 1).getTime(), b = new Date(y, m + 1, 1).getTime()
   return list.filter((t) => t.timestamp >= a && t.timestamp < b)
 }
-const money = (v: number) => formatPrice(v, { round: true })
 
 export function saveTips(all: Transaction[], commitments: Commitment[], now = new Date()): SaveTip[] {
   const committed = committedCategories(commitments)
@@ -25,21 +24,21 @@ export function saveTips(all: Transaction[], commitments: Commitment[], now = ne
   const recurring = detectRecurring(all)
   for (const r of recurring.filter((x) => x.isSubscription && !x.ended)) {
     const yearly = Math.round(r.amount * (365 / CADENCE_DAYS[r.cadence]))
-    if (yearly >= 600) tips.push({ key: `sub-${r.key}`, icon: 'repeat', title: `Review ${r.receiver}`, body: `${money(yearly)} a year. Cancel it if you rarely use it — or switch to a yearly plan, which is often cheaper.`, yearly })
+    if (yearly >= 600) tips.push({ key: `sub-${r.key}`, icon: 'repeat', title: `Review ${r.receiver}`, body: `${formatRound(yearly)} a year. Cancel it if you rarely use it — or switch to a yearly plan, which is often cheaper.`, yearly })
   }
   for (const c of priceChanges(all, recurring).filter((p) => p.pct > 0)) {
-    tips.push({ key: `hike-${c.receiver}`, icon: 'up', title: `${c.receiver} got pricier`, body: `Up ${money(c.to - c.from)} per charge (${c.pct}%). That is about ${money((c.to - c.from) * 12)} more a year if monthly.`, yearly: Math.round((c.to - c.from) * 12) })
+    tips.push({ key: `hike-${c.receiver}`, icon: 'up', title: `${c.receiver} got pricier`, body: `Up ${formatRound(c.to - c.from)} per charge (${c.pct}%). That is about ${formatRound((c.to - c.from) * 12)} more a year if monthly.`, yearly: Math.round((c.to - c.from) * 12) })
   }
 
   const sum = (l: Transaction[], f?: (t: Transaction) => boolean) => l.filter((t) => !f || f(t)).reduce((a, t) => a + t.paymentAmount, 0)
   const delivery = sum(cur, (t) => DELIVERY.test(t.paymentReceiver))
-  if (delivery >= 1500) tips.push({ key: 'delivery', icon: 'utensils', title: 'Food delivery adds up', body: `${money(delivery)} on delivery and quick-commerce this month. Cutting it by a fifth saves about ${money(delivery * 0.2)} a month.`, yearly: Math.round(delivery * 0.2 * 12) })
+  if (delivery >= 1500) tips.push({ key: 'delivery', icon: 'utensils', title: 'Food delivery adds up', body: `${formatRound(delivery)} on delivery and quick-commerce this month. Cutting it by a fifth saves about ${formatRound(delivery * 0.2)} a month.`, yearly: Math.round(delivery * 0.2 * 12) })
 
   const cats = new Set(cur.map((t) => t.paymentCategory))
   for (const c of cats) {
     const a = sum(cur, (t) => t.paymentCategory === c), b = sum(prev, (t) => t.paymentCategory === c)
     if (b > 0 && a >= 1000 && a >= b * 1.3 && c !== 'Investments') {
-      tips.push({ key: `cat-${c}`, icon: 'trend', title: `${c} is up ${Math.round(((a - b) / b) * 100)}%`, body: `${money(a)} so far vs ${money(b)} last month. Getting back to last month's level saves ${money(a - b)}.`, yearly: Math.round(a - b) }) // one month's overshoot only: no guessing it repeats all year
+      tips.push({ key: `cat-${c}`, icon: 'trend', title: `${c} is up ${Math.round(((a - b) / b) * 100)}%`, body: `${formatRound(a)} so far vs ${formatRound(b)} last month. Getting back to last month's level saves ${formatRound(a - b)}.`, yearly: Math.round(a - b) }) // one month's overshoot only: no guessing it repeats all year
     }
   }
   return tips.sort((x, y) => y.yearly - x.yearly).slice(0, 6)

@@ -65,7 +65,7 @@ export default function RecapPage({ onBack, toggle }: { onBack: () => void; togg
         {svg ? <img src={svg} alt={`${monthShort(r.month)} ${r.year} recap: ${recapHeadline(r)}`} width={CARD_W} height={CARD_H} /> : <div className="skeleton" style={{ aspectRatio: `${CARD_W} / ${CARD_H}` }} />}
       </div>
 
-      <div className="row" style={{ gap: 10, marginTop: 16 }}>
+      <div className="row sticky-actions">
         <button className="btn grow" onClick={share} disabled={!r.count}><Icon name="share" size={18} /> Share</button>
         <button className="btn secondary grow" onClick={save} disabled={!r.count}><Icon name="download" size={18} /> Save card</button>
       </div>

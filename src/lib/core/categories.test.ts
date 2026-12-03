@@ -19,3 +19,16 @@ describe('default categories', () => {
     expect(guessCategory('Uber trip')).toBe('Travel')
   })
 })
+
+describe('Education', () => {
+  it('is a default category with its own colour and icon', () => {
+    expect(DEFAULT_CATEGORIES).toContain('Education')
+    expect(categoryIcon('Education')).toBe('book')
+    expect(categoryColor('Education')).not.toBe(categoryColor('Others'))
+  })
+  it('catches school and tuition payments, and leaves ticket booking alone', () => {
+    for (const s of ['school fees', 'Tuition 5000', 'Udemy course', 'college fees']) expect(guessCategory(s)).toBe('Education')
+    expect(guessCategory('bookmyshow')).toBe('Entertainment')
+    expect(guessCategory('swiggy')).toBe('Food')
+  })
+})

@@ -260,7 +260,10 @@ export default function TransactionDetail({ tx, all, methods, hidden, onClose, o
           <DetailRow icon={<AccountLogo m={method} size={28} />} label={credit ? 'Received in' : 'Paid from'}
             value={`${method.name}${method.last4 ? ` ••${method.last4}` : ''}`} />
         )}
-        {!method && t.paymentSource && (
+        {!method && t.bank && (
+          <DetailRow icon={<span className="legend-icon"><Icon name="bank" size={15} /></span>} label={credit ? 'Received in' : 'Paid from'} value={`${t.bank} bank`} />
+        )}
+        {!method && !t.bank && t.paymentSource && (
           <DetailRow icon={<span className="legend-icon"><Icon name={t.paymentSource === 'CASH' ? 'wallet' : t.paymentSource === 'BANK' ? 'bank' : 'card'} size={15} /></span>}
             label="Paid with" value={SOURCE_LABELS[t.paymentSource]} />
         )}

@@ -28,6 +28,7 @@ const CATEGORY_WORDS: Record<string, string[]> = {
   Bills: ['bills', 'bill', 'utilities'],
   Health: ['health', 'medical', 'medicine', 'medicines', 'doctor'],
   Fitness: ['fitness', 'gym'],
+  Education: ['education', 'school', 'tuition', 'college'],
   Rent: ['rent'],
 }
 

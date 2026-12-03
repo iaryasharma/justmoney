@@ -53,7 +53,8 @@ export default function NetWorthPage({ onBack }: { onBack: () => void }) {
     }
   }, [ms.last]) // eslint-disable-line react-hooks/exhaustive-deps
   const series = useMemo(() => networthSeries(nw.total, txns, history), [nw.total, txns, history])
-  const prev = series.length > 1 ? series[series.length - 2] : null
+  // with no account, investment or loan on record there is nothing to compare: the earlier months would only be this month's spending turned into a made-up loss
+  const prev = (nw.assets > 0 || nw.liabilities > 0) && series.length > 1 ? series[series.length - 2] : null
   const change = prev ? nw.total - prev.value : 0
   const money = (v: number) => formatPrice(v, { round: true })
 
