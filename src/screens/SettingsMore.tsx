@@ -135,7 +135,7 @@ import { Icon, PageHeader, Toggle, useConfirm, useToast } from '../components/ui
 import { restoreTransaction, updateTransaction, withFamily } from '../lib/core/data'
 import { deleteForever, daysLeftInTrash, emptyTrash, type ActivityEntry, type TrashItem, TRASH_DAYS } from '../lib/core/trash'
 import { clearErrors, formatReport, getErrors, type ErrorEntry } from '../lib/core/diagnostics'
-import { applyAccent, ACCENTS } from '../lib/core/accent'
+import { applyAccent, onAccent, ACCENTS } from '../lib/core/accent'
 import { formatPrice } from '../lib/core/format'
 import { shareFile } from '../lib/backup/shareFile'
 import { read, write, useStored, KEYS } from '../lib/core/storage'
@@ -176,7 +176,7 @@ export function TrashPage({ onBack }: { onBack: () => void }) {
       </div>
       {tab === 'trash' ? (
         <>
-          <p className="dim small" style={{ margin: '10px 4px' }}>Deleted transactions stay here for {TRASH_DAYS} days, then are removed for good.</p>
+          <p className="dim small" style={{ margin: '12px 4px' }}>Deleted transactions stay here for {TRASH_DAYS} days, then are removed for good.</p>
           {trash.length === 0 ? <div className="empty"><b>Trash is empty</b>Deleted transactions appear here so you can bring them back.</div> : (
             <>
               <div className="card">
@@ -192,7 +192,7 @@ export function TrashPage({ onBack }: { onBack: () => void }) {
                   </div>
                 ))}
               </div>
-              <button className="btn block danger" style={{ marginTop: 14 }} onClick={async () => { if (await confirm({ title: 'Empty trash?', body: `${trash.length} transaction${trash.length === 1 ? '' : 's'} will be deleted for good.`, confirm: 'Empty', danger: true })) emptyTrash() }}>Empty trash</button>
+              <button className="btn block danger" style={{ marginTop: 12 }} onClick={async () => { if (await confirm({ title: 'Empty trash?', body: `${trash.length} transaction${trash.length === 1 ? '' : 's'} will be deleted for good.`, confirm: 'Empty', danger: true })) emptyTrash() }}>Empty trash</button>
             </>
           )}
         </>
@@ -300,7 +300,7 @@ export function CustomizeHomePage({ onBack }: { onBack: () => void }) {
         {Object.entries(ACCENTS).map(([id, a]) => (
           <button key={id} role="radio" aria-checked={accent === id} aria-label={a.label} onClick={() => { setAccent(id); applyAccent(id) }}
             style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, background: 'none', padding: 0, color: 'var(--text)' }}>
-            <span style={{ width: 40, height: 40, borderRadius: 20, background: a.c, outline: accent === id ? '3px solid var(--text)' : 'none', outlineOffset: 3, display: 'grid', placeItems: 'center', color: '#fff' }}>
+            <span style={{ width: 40, height: 40, borderRadius: 20, background: a.c, outline: accent === id ? '3px solid var(--text)' : 'none', outlineOffset: 3, display: 'grid', placeItems: 'center', color: onAccent(a.c) }}>
               {accent === id && <Icon name="check" size={18} stroke={3} />}
             </span>
             <span className="tiny" style={{ fontWeight: accent === id ? 600 : 400, textAlign: 'center', lineHeight: 1.2 }}>{a.label}</span>
@@ -385,7 +385,7 @@ export function PartnerPage({ onBack }: { onBack: () => void }) {
     <div className="page">
       <PageHeader title="Share setup" onBack={onBack} />
       <p className="muted small">Running a household budget together? Send your envelopes, budgets, categories, auto-categorise rules and goals to your partner, and add theirs to yours. Transactions are never shared.</p>
-      <div className="col" style={{ marginTop: 14 }}>
+      <div className="col" style={{ marginTop: 12 }}>
         <button className="btn block" onClick={exportSetup}><Icon name="share" size={18} /> Send my setup</button>
         <button className="btn block secondary" onClick={() => fileRef.current?.click()}><Icon name="upload" size={18} /> Add a partner’s setup</button>
         <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) importSetup(f); e.target.value = '' }} />

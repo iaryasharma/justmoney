@@ -3,13 +3,15 @@
 // goes to Gemini Nano (on-device) or Gemini cloud with a compact summary of the data.
 import { read, KEYS } from '../core/storage'
 import { aiReady, askAI } from './ai'
-import { getCurrency, monthShort, formatRound } from '../core/format'
+import { toLocalInput, expandAmount, getCurrency, monthShort, formatRound } from '../core/format'
 import { getCategories } from '../core/data'
 import { accountBalance, isTransferCategory, tracksBalance, UPI_APPS } from '../accounts/accounts'
 import { FAMILY, getFamily, INCOME_CATEGORIES, isIncome, plannedIncome, spendable, committedCategories, isPersonalSpend } from '../core/money'
 import { netWorth } from '../invest/invest'
 import { loanTotals, outstanding, getLoans } from '../payees/loans'
 import { expectedItems } from '../plan/calendar'
+import { monthOutlook, outlookData, outlookText } from '../plan/outlook'
+import { adviceContext, localAdvice } from '../plan/planAdvice'
 import { Capture, isNativeApp } from '../core/native'
 import type { EmiPlan, Investment, PaymentMethod, Transaction } from '../core/types'
 
@@ -112,10 +114,9 @@ export function answerLocally(question: string, now = new Date()): string | null
   }
 
   // can I afford X
-  const afford = s.match(/(?:afford|can i (?:buy|spend|get|pay))[^0-9₹]*(?:₹|rs\.?|inr)?\s*([0-9][0-9,]*(?:k|000)?)/)
+  const afford = s.match(/(?:afford|can i (?:buy|spend|get|pay))[^0-9₹]*(?:₹|rs\.?|inr)?\s*([0-9][0-9,]*(?:\.[0-9]+)?\s*(?:k|thousand|lakhs?|lac|l|crores?|cr)?)\b/)
   if (afford) {
-    let amt = Number(afford[1].replace(/,/g, '').replace(/k$/, '000'))
-    if (/\d+k\b/.test(afford[1])) amt = Number(afford[1].replace(/k/, '')) * 1000
+    const amt = expandAmount(afford[1])
     const start = new Date(now.getFullYear(), now.getMonth(), 1).getTime()
     const committed = committedCategories()
     const spent = txns.filter((t) => t.timestamp >= start && isPersonalSpend(t, committed)).reduce((a, t) => a + t.paymentAmount, 0)
@@ -192,44 +193,63 @@ export function dataSummary(compact = false, now = new Date()) {
     return { month: `${monthShort(new Date(s).getMonth())} ${new Date(s).getFullYear()}`, spendByCategory: cats, incomeBySource: income }
   })
   const methods = read<PaymentMethod[]>(KEYS.paymentMethods, [])
-  const recent = compact ? [] : txns.slice(0, 80).map((t) => [new Date(t.timestamp).toISOString().slice(0, 10), t.paymentType === 'DEBIT' ? -t.paymentAmount : t.paymentAmount, t.paymentReceiver, t.paymentCategory, t.paymentApp ?? ''])
+  const recent = compact ? [] : txns.slice(0, 80).map((t) => [toLocalInput(t.timestamp).slice(0, 10), t.paymentType === 'DEBIT' ? -t.paymentAmount : t.paymentAmount, t.paymentReceiver, t.paymentCategory, t.paymentApp ?? ''])
   return {
     currency: getCurrency(), today: now.toDateString(), monthlyIncome: plannedIncome(), spendablePerMonth: spendable(), budget: read<number>(KEYS.monthlyBudget, 0) || null,
     accounts: methods.filter(tracksBalance).map((m) => ({ name: m.name, balance: Math.round(accountBalance(m, txns)) })),
     family: getFamily().map((f) => f.relation ? `${f.name} (${f.relation})` : f.name),
     loans: getLoans().filter((l) => outstanding(l) > 0).map((l) => ({ person: l.person, direction: l.direction, outstanding: outstanding(l) })),
-    upcomingThisMonth: expectedItems(now.getFullYear(), now.getMonth()).filter((i) => !i.done && i.date >= now.getTime() && i.amount > 0).map((i) => ({ date: new Date(i.date).toISOString().slice(0, 10), what: i.title, amount: i.amount, flow: i.flow })),
+    upcomingThisMonth: expectedItems(now.getFullYear(), now.getMonth()).filter((i) => !i.done && i.date >= new Date(now).setHours(0, 0, 0, 0) && i.amount > 0).map((i) => ({ date: toLocalInput(i.date).slice(0, 10), what: i.title, amount: i.amount, flow: i.flow })),
     months: byMonth,
     recentTransactions: recent,
   }
 }
 
-function prompt(question: string, compact: boolean) {
+/** A question that wants advice, a reason or a look ahead. A plain total would not answer it, though it often has words like "spend" in it. */
+export const isOpenQuestion = (q: string) => /\b(how (?:can|do|should|could|to)\b(?! .*\bafford)|should i|why|advice|advise|tips?|suggest\w*|recommend\w*|predict\w*|forecast\w*|next (?:month|week|year)|trends?|analy[sz]\w*|compare\w*|habits?|cut (?:down|back)|reduce|overspend\w*|improve|on track|will|would|what if|if i)\b/i.test(q) && !/\bafford\b/i.test(q)
+
+export interface Turn { role: 'user' | 'bot'; text: string }
+
+function prompt(question: string, compact: boolean, before: Turn[]) {
+  const now = new Date(), txns = read<Transaction[]>(KEYS.transactions, []), y = now.getFullYear(), m = now.getMonth()
   return [
     'You are a friendly personal-finance assistant inside an expense tracker. Answer the user\'s question using ONLY the data below.',
-    'Be concise (2-4 sentences), give exact amounts in the user\'s currency, and say plainly if the data doesn\'t contain the answer. Give practical advice when asked.',
+    `Be concise (2-4 sentences), write amounts like ${formatRound(123456)}, and say plainly if the data doesn't contain the answer. Give practical advice when asked.`,
     `DATA: ${JSON.stringify(dataSummary(compact))}`,
+    ...(compact ? [] : [`THIS MONTH AND NEXT, worked out by the app (use these for forecasts, and say "about"): ${JSON.stringify(outlookData(txns, monthOutlook(txns, y, m, now), y, m))}`]),
+    ...(before.length ? [`EARLIER IN THIS CHAT: ${JSON.stringify(before.slice(-6).map((t) => ({ [t.role === 'user' ? 'user' : 'you']: t.text.slice(0, 400) })))}`] : []),
     `QUESTION: ${question}`,
   ].join('\n')
 }
 
-export async function ask(question: string): Promise<Answer> {
-  const local = answerLocally(question)
+export async function ask(question: string, before: Turn[] = []): Promise<Answer> {
+  // "and last month?" only makes sense with what was said before it, which the on-phone answers do not know
+  const followUp = before.length > 0 && aiReady() && /^\s*(and|but|so|then|ok|what about|how about)\b/i.test(question)
+  const open = isOpenQuestion(question) || followUp
+  const local = open ? null : answerLocally(question)
   if (local) return { text: local, source: 'on-device' }
   if (isNativeApp()) {
     try {
       const status = (await Capture.nanoStatus()).status
       if (status === 'available') {
-        const { text } = await Capture.nanoGenerate({ prompt: prompt(question, true) })
+        const { text } = await Capture.nanoGenerate({ prompt: prompt(question, true, before) })
         if (text.trim()) return { text: text.trim(), source: 'gemini-nano' }
       }
     } catch { /* fall through */ }
   }
+  let failed = ''
   if (aiReady()) {
     try {
-      const text = await askAI(prompt(question, false))
+      const text = await askAI(prompt(question, false, before))
       if (text) return { text, source: 'gemini' }
-    } catch { /* fall through */ }
+    } catch (e) { failed = e instanceof Error ? e.message : '' }
   }
-  return { text: 'I can answer questions like "How much did I send Mom this year?", "Food spend last month", "Can I afford ₹30,000 this month?", "Who owes me money?" or "What\'s my balance?". For open-ended questions, turn on Gemini in Settings → AI.', source: 'none' }
+  // AI is on but did not answer: say why, instead of suggesting to turn it on
+  if (failed) return { text: failed, source: 'none' }
+  const txns = read<Transaction[]>(KEYS.transactions, [])
+  if (open && txns.length) {
+    const now = new Date()
+    return { text: [outlookText(monthOutlook(txns, now.getFullYear(), now.getMonth(), now)), ...localAdvice(adviceContext(txns, now)).slice(0, 2).map((a) => `${a.suggestion}: ${a.tip}`)].join('\n\n'), source: 'on-device' }
+  }
+  return { text: 'I can answer questions like "How much did I send Mom this year?", "Food spend last month", "Can I afford ₹30,000 this month?", "Who owes me money?" or "What\'s my balance?". For open-ended questions, turn on cloud AI in Settings → AI.', source: 'none' }
 }

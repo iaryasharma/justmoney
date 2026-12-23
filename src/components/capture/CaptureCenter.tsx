@@ -110,7 +110,7 @@ export default function CaptureCenter({ onQuickAdd, onTab, onOpenSplit, onEdit, 
                 </button>
               ))}
             </div>
-            {r.needsReview && <div className="small" style={{ color: 'var(--amber)' }}>This was a best guess — tap it to check the payee and category.</div>}
+            {r.needsReview && <div className="small" style={{ color: 'var(--amber)' }}>This was a best guess — tap it to check the amount, payee and category.</div>}
             {(r.skipped > 0 || r.failed > 0 || r.notFound > 0 || !!r.held) && (
               <div className="dim small">
                 {[r.skipped && `${r.skipped} already in your list`, r.failed && `${r.failed} failed/pending payment${r.failed === 1 ? '' : 's'} ignored`, r.held && `${r.held} IPO / mandate block${r.held === 1 ? '' : 's'} saved`, r.notFound && `${r.notFound} without an expense`].filter(Boolean).join(' · ')}
@@ -123,13 +123,28 @@ export default function CaptureCenter({ onQuickAdd, onTab, onOpenSplit, onEdit, 
           </div>
         ) : (
           <div className="col" style={{ gap: 14 }}>
-            <h2 className="h2">{r.failed ? 'Payment not completed' : r.updated ? 'Entry updated' : r.skipped ? 'Already saved' : "Couldn't find an expense"}</h2>
+            <h2 className="h2">{r.failed ? 'Payment not completed' : r.updates?.some((u) => u.gained.length) ? 'Entry updated' : r.updated ? 'Already saved' : r.skipped ? 'Already saved' : "Couldn't find an expense"}</h2>
             <p className="muted small" style={{ margin: 0 }}>
-              {r.failed ? "That screenshot shows a failed or pending payment, so it wasn't recorded."
-                : r.updated ? 'This payment was already in your list from the bank message. It now has the name and reference from your screenshot.'
+              {r.failed ? "That shows a payment that failed, is pending or has not been made yet, so it wasn't recorded."
+                : r.updated ? 'You already had this payment, so nothing was added twice.'
                 : r.skipped ? 'This transaction is already in your list.'
                 : 'Nothing that looks like a payment or receipt total was found. You can enter it yourself.'}
             </p>
+            {!!r.updates?.length && (
+              <div className="card">
+                {r.updates.map(({ tx, gained }) => (
+                  <button key={tx.id} className="list-row" onClick={() => { close(); onEdit(tx) }}>
+                    <BrandLogo src={merchantLogo(tx.paymentReceiver)} size={32} radius={9} />
+                    <div className="grow">
+                      <div className="ellipsis">{tx.paymentReceiver}</div>
+                      <div className="dim small">{gained.length ? `Added: ${gained.join(', ')}` : 'Nothing new to add'}</div>
+                    </div>
+                    <b className="num">{formatPrice(tx.paymentAmount)}</b>
+                    <Icon name="edit" size={16} />
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="row">
               <button className="btn secondary grow" onClick={close}>Close</button>
               {!r.failed && !r.skipped && !r.updated && <button className="btn grow" onClick={() => { close(); onManual(r.partial) }}>Enter manually</button>}

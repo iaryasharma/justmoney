@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { ACCENTS, themeHex } from './accent'
+import { ACCENTS, onAccent, themeHex } from './accent'
 import { write, KEYS } from './storage'
 
 describe('accent colours', () => {
@@ -21,6 +21,10 @@ describe('accent colours', () => {
     expect(themeHex('#8b5cf6')).toMatch(/^#([0-9a-f]{2})\1\1$/)
     expect(themeHex('#ff0000')).toBe('#ff0000') // not a violet: untouched
     write(KEYS.accent, 'purple')
+  })
+  it('writes in white, or near-black on the bright colours', () => {
+    expect([ACCENTS.purple, ACCENTS.navy, ACCENTS.plain].map((a) => onAccent(a.c))).toEqual(['#ffffff', '#ffffff', '#ffffff'])
+    expect([ACCENTS.amber, ACCENTS.green, ACCENTS.cyan].map((a) => onAccent(a.c))).toEqual(['#111111', '#111111', '#111111'])
   })
   it('the default is labelled', () => expect(ACCENTS.purple.label).toMatch(/default/i))
 })

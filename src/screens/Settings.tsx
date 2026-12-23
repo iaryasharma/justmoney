@@ -8,7 +8,8 @@ import { Icon, PageHeader, Sheet, SheetHeader, Spinner, Toggle, useConfirm, useT
 import { SelectField } from '../components/ui/SelectField'
 import { planFor, PROFESSIONS, PROFESSION_OPTIONS, professionLabel, professionOf, useProfession, type Profession } from '../lib/plan/profession'
 import { getPlanSettings, savePlanSettings } from '../lib/plan/plan'
-import { PROVIDERS, PROVIDER_IDS, type AIProvider } from '../lib/capture/aiProvider'
+import { cleanKey, keyOwner, PROVIDERS, PROVIDER_IDS, type AIModel, type AIProvider } from '../lib/capture/aiProvider'
+import { listModels, testAI } from '../lib/capture/ai'
 import { clearAllQuietly, flushStorage, read, useStored, write, KEYS } from '../lib/core/storage'
 import { withFamily } from '../lib/core/data'
 import { buildBackup, encryptBackup, isNativeApp, readOwnBackup, runAutoBackup } from '../lib/backup/backup'
@@ -36,7 +37,7 @@ import { committedCategories, isPersonalSpend } from '../lib/core/money'
 import { DEFAULT_ALERTS, SOUNDS, type AlertPrefs } from '../lib/notify/alerts'
 import type { PlannerPage } from './Planner'
 
-export const APP_VERSION = '0.1.5'
+export const APP_VERSION = '0.1.6'
 type Sub = null | 'backup' | 'backupscope' | 'security' | 'profile' | 'categories' | 'notifications' | 'lock' | 'ai' | 'capture' | 'rules' | 'trash' | 'diag' | 'home' | 'partner' | 'people' | 'presets' | 'shoppay' | 'updates'
 
 export default function Settings({ openPlanner, onWhatsNew }: { openPlanner: (p: PlannerPage) => void; onWhatsNew: () => void }) {
@@ -214,7 +215,7 @@ function ProfilePage({ onBack }: { onBack: () => void }) {
   return (
     <div className="page">
       <PageHeader title="Edit Profile" onBack={onBack} />
-      <div className="col" style={{ gap: 14 }}>
+      <div className="col" style={{ gap: 12 }}>
         <div className="field"><label>Your name</label><input className="input" value={name} onChange={(e) => setName(e.target.value)} /></div>
         <div className="field"><label>Age</label><input className="input" inputMode="numeric" value={age} onChange={(e) => setAge(e.target.value.replace(/\D/g, ''))} placeholder="optional" /></div>
         <div className="field"><label>Currency</label><button className="input row between" onClick={() => setPicker(true)}>{currency} — {CURRENCIES.find((c) => c[0] === currency)?.[1]}<Icon name="chevronDown" size={18} /></button></div>
@@ -296,7 +297,7 @@ function CategoriesPage({ onBack }: { onBack: () => void }) {
       <form className="row" onSubmit={(e) => { e.preventDefault(); const v = draft.trim(); if (!v || cats.includes(v)) return; setStored([...cats, v]); setDraft(''); toast('Category added') }}>
         <input className="input grow" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="e.g. Pets" /><button className="btn sm">Add</button>
       </form>
-      <button className="btn block secondary" style={{ marginTop: 20 }} onClick={() => { setStored(null); toast('Categories restored') }}>Restore defaults</button>
+      <button className="btn block secondary" style={{ marginTop: 12 }} onClick={() => { setStored(null); toast('Categories restored') }}>Restore defaults</button>
     </div>
   )
 }
@@ -485,7 +486,7 @@ function SecurityPage({ onBack }: { onBack: () => void }) {
         {native && <button className="list-row" onClick={() => setPwOpen(true)}><Icon name="key" /><div className="grow" style={{ textAlign: 'left' }}><div>Backup password</div><div className="dim small">{native2.localEncrypted ? 'Set. Backups on the phone and in the cloud are encrypted.' : 'Not set. Backups are readable by anything that can open the file.'}</div></div><span className="chev"><Icon name="chevron" size={18} /></span></button>}
         <div className="list-row"><Icon name="doc" /><div className="grow"><div>What goes into a backup</div><div className="dim small">Everything, except your passcode, fingerprint settings and API keys. Choose parts to leave out in Settings → What to back up.</div></div></div>
       </div>
-      <p className="dim tiny" style={{ marginTop: 14, lineHeight: 1.5 }}>Keep your phone’s own screen lock on: it protects the phone itself, and the key that guards your data lives behind it.</p>
+      <p className="dim tiny" style={{ marginTop: 12, lineHeight: 1.5 }}>Keep your phone’s own screen lock on: it protects the phone itself, and the key that guards your data lives behind it.</p>
 
       <SetPinSheet open={setting} onClose={() => setSetting(false)} onSet={async (pin) => { setPinHash(await hashPin(pin)); toast('App Lock on') }} />
       <BackupPasswordSheet open={pwOpen} onClose={() => { setPwOpen(false); refresh() }} />
@@ -501,7 +502,7 @@ function SetPinSheet({ open, onClose, onSet }: { open: boolean; onClose: () => v
   return (
     <Sheet open={open} onClose={() => { reset(); onClose() }}>
       <SheetHeader title={first ? 'Confirm passcode' : 'Set a 4-digit passcode'} onClose={() => { reset(); onClose() }} />
-      <form className="col" onSubmit={(e) => {
+      <form className="col" style={{ gap: 12 }} onSubmit={(e) => {
         e.preventDefault()
         if (!/^\d{4}$/.test(pin)) return setErr('Enter 4 digits')
         if (!first) { setFirst(pin); setPin(''); setErr(''); return }
@@ -525,19 +526,46 @@ function AIKeyForm({ provider }: { provider: AIProvider }) {
   const [draft, setDraft] = useState(key)
   const [model, setModel] = useState(models[provider] ?? '')
   const [show, setShow] = useState(false)
+  const [testing, setTesting] = useState(false)
   const toast = useToast()
+  const [consent] = useStored<boolean>(KEYS.aiConsent, false)
+  const typed = cleanKey(draft)
+  const owner = keyOwner(typed)
+  const [list, setList] = useState<AIModel[]>([])
+  const [listError, setListError] = useState('')
+  useEffect(() => {
+    if (!key) return
+    let live = true
+    listModels(provider, key).then((l) => { if (live) { setList(l); setListError('') } }, (e) => { if (live) setListError(e instanceof Error ? e.message : 'Could not load the models.') })
+    return () => { live = false }
+  }, [provider, key])
+  const options = (model && !list.some((m) => m.id === model) ? [{ id: model, label: model, note: list.length ? 'No longer in the list' : undefined }, ...list] : list).map((m) => ({ id: m.id, label: m.label, sub: m.note }))
+  const save = (m = model) => { setKey(typed); setDraft(typed); setModels({ ...models, [provider]: m }) }
+  const test = async (m = model) => {
+    setTesting(true)
+    try { await testAI(provider, typed, m); save(m); toast(`${info.label} works`, consent ? 'The key is saved and ready to use.' : 'The key is saved. Turn on cloud AI above to use it.') }
+    catch (e) { toast(`${info.label} did not work`, e instanceof Error ? e.message : 'Please try again.') }
+    finally { setTesting(false) }
+  }
   return (
     <>
       <div className="section-label">{info.label} API key</div>
-      <form className="col" onSubmit={(e) => { e.preventDefault(); setKey(draft.trim()); setModels({ ...models, [provider]: model.trim() }); toast(draft.trim() ? 'API key saved' : 'API key removed') }}>
+      <form className="col" onSubmit={(e) => { e.preventDefault(); save(); toast(typed ? 'API key saved' : 'API key removed', typed && !consent ? 'Turn on cloud AI above to use it.' : undefined) }}>
         <div className="row" style={{ position: 'relative' }}>
-          <input className="input" type={show ? 'text' : 'password'} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={info.keyHint} autoComplete="off" aria-label={`${info.label} API key`} />
+          <input className="input" type={show ? 'text' : 'password'} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={info.keyHint} autoComplete="off" autoCapitalize="none" spellCheck={false} aria-label={`${info.label} API key`} />
           <button type="button" onClick={async () => { if (show || (await requireAuth('Show your AI key'))) setShow(!show) }} style={{ position: 'absolute', right: 14 }} aria-label="Toggle visibility"><Icon name={show ? 'eyeOff' : 'eye'} size={20} /></button>
         </div>
-        <div className="field"><label>Model (optional)</label><input className="input" value={model} onChange={(e) => setModel(e.target.value)} placeholder={info.model} autoComplete="off" autoCapitalize="none" /></div>
-        <button className="btn block">Save</button>
+        {owner && owner !== provider && <div className="small" role="alert" style={{ color: 'var(--amber)' }}>This looks like a {PROVIDERS[owner].label} key. Pick {PROVIDERS[owner].label} above to use it.</div>}
+        <div className="field"><label>Model</label>
+          <SelectField title="Model" value={model || null} none={`Recommended (${info.model})`} options={options} disabled={!key || testing} onChange={(id) => { setModel(id ?? ''); test(id ?? '') }} />
+          <div className="dim small">{!key ? 'Test or save your key to see its models.' : listError || (list.length ? 'The current models from your provider. Picking one tests it; it is saved if it works.' : 'Loading models…')}</div>
+        </div>
+        <div className="row">
+          <button type="button" className="btn secondary grow" disabled={testing || !typed} onClick={() => test()}>{testing ? 'Testing…' : 'Test'}</button>
+          <button className="btn grow" disabled={testing}>Save</button>
+        </div>
       </form>
-      <p className="dim small" style={{ lineHeight: 1.5 }}>Get a free key at <a className="link" href={info.getKeyUrl} target="_blank" rel="noreferrer">{info.getKeyUrl.replace('https://', '')}</a>. The key is stored only on this device and is never included in a backup. Leave the model empty to use {info.model}, or type another one if it stops working.</p>
+      <p className="dim small" style={{ lineHeight: 1.5 }}>Get a free key at <a className="link" href={info.getKeyUrl} target="_blank" rel="noreferrer">{info.getKeyUrl.replace('https://', '')}</a>. The key is stored only on this device and is never included in a backup.</p>
     </>
   )
 }
@@ -585,14 +613,14 @@ function AIPage({ onBack }: { onBack: () => void }) {
       <div className="card"><div className="list-row"><Icon name="sparkles" /><div className="grow"><div>{native ? `${PROVIDERS[provider].label} (cloud)` : 'AI processing'}</div><div className="dim small">{native ? 'Fallback for hard images, plus AI insights & statement import' : 'Smarter parsing, receipt reading, statement import & insights'}</div></div>
         <Toggle on={consent} label="Allow cloud AI" onChange={async (v) => {
           if (v) {
-            if (await confirm({ title: 'Turn on AI processing?', body: `JustMoney will send the text you type, receipt images, and statement contents directly from your device to ${PROVIDERS[provider].label} using your own API key, to extract transactions and generate spending insights. Nothing goes to JustMoney servers — there are none.`, confirm: 'Allow' })) setConsent(true)
+            if (await confirm({ title: 'Turn on AI processing?', body: `JustMoney will send the text you type, receipt images, and statement contents directly from your device to ${PROVIDERS[provider].label} using your own API key, to extract transactions and generate spending insights. Questions you ask also send your balances, recent payments, and the names of family and people in your loans. Phone numbers, UPI IDs, e-mails and account numbers in text are removed first, but not from pictures. ${PROVIDERS[provider].dataUse} Nothing goes to JustMoney servers — there are none.`, confirm: 'Allow' })) setConsent(true)
           } else if (await confirm({ title: 'Turn off AI processing?', body: 'Receipt reading and AI insights will stop working. Typed entries and PDF statements will use on-device parsing.', confirm: 'Turn off', danger: true })) setConsent(false)
         }} /></div></div>
       <div className="section-label">Cloud AI provider</div>
       <div className="card pad"><div className="segmented" role="radiogroup" aria-label="Cloud AI provider">
         {PROVIDER_IDS.map((id) => <button key={id} role="radio" aria-checked={provider === id} className={provider === id ? 'on' : ''} onClick={() => setProvider(id)}>{id === 'openrouter' ? 'OpenRouter' : PROVIDERS[id].label.replace('Google ', '')}</button>)}
       </div></div>
-      <p className="dim small" style={{ lineHeight: 1.5 }}>All three have a free tier. Use your own key from the one you pick. Only that provider is called.</p>
+      <p className="dim small" style={{ lineHeight: 1.5 }}>All three have a free tier. Use your own key from the one you pick. Only that provider is called. {PROVIDERS[provider].dataUse}</p>
       <AIKeyForm key={provider} provider={provider} />
       {native && <AssistantHelp />}
     </div>
@@ -618,7 +646,7 @@ function AssistantHelp() {
         <div><b>Google Assistant / Gemini:</b> “Hey Google, open Add by voice in JustMoney”, or create a routine that opens a link below.</div>
         <div><b>Bixby:</b> Quick commands or Modes & Routines → add an action that opens a link below (or the app shortcut).</div>
       </div>
-      <div className="card" style={{ marginTop: 10 }}>
+      <div className="card" style={{ marginTop: 12 }}>
         {links.map(([label, url]) => (
           <button key={url} className="list-row" onClick={async () => { try { await navigator.clipboard.writeText(url); toast('Link copied', url) } catch { toast(url) } }}>
             <div className="grow"><div>{label}</div><div className="dim tiny" style={{ wordBreak: 'break-all' }}>{url}</div></div>
@@ -899,7 +927,7 @@ function BackupScopeSection() {
         ))}
       </div>
       <div className="section-label">Always left out</div>
-      <div className="card pad small" style={{ lineHeight: 1.5 }}>Your App Lock passcode and fingerprint settings, API keys (Gemini), and temporary data (caches, prices). These stay on this phone only, so a backup file never holds a secret. After a restore you set the passcode again.</div>
+      <div className="card pad small" style={{ lineHeight: 1.5 }}>Your App Lock passcode and fingerprint settings, API keys, and temporary data (caches, prices). These stay on this phone only, so a backup file never holds a secret. After a restore you set the passcode again.</div>
     </>
   )
 }

@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import { BACKUP_GROUPS, excludedKeys, NEVER_BACKED_UP } from './backupScope'
 import { KEYS } from '../core/storage'
+import backupWriter from '../../../android/app/src/main/java/app/justmoney/BackupWriter.java?raw'
 
 describe('what goes into a backup', () => {
   it('never holds the passcode, the lock settings or an API key', () => {
     const out = excludedKeys({})
     for (const k of [KEYS.appLock, KEYS.appLockBiometric, KEYS.lockFails, KEYS.geminiKey, KEYS.groqKey, KEYS.openrouterKey, '@TwelveDataKey']) expect(out, k).toContain(k)
     expect(NEVER_BACKED_UP).toContain(KEYS.appLock)
+  })
+  it('the automatic backup on the phone leaves out the same secrets (it keeps its own list)', () => {
+    for (const k of NEVER_BACKED_UP) expect(backupWriter, k).toContain(`"${k}"`)
   })
   it('holds everything else by default', () => {
     const out = new Set(excludedKeys({}))

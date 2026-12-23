@@ -217,7 +217,7 @@ export default function TransactionDetail({ tx, all, methods, hidden, onClose, o
         <button className="icon-btn" onClick={onClose} aria-label="Close"><Icon name="close" size={18} /></button>
       </div>
 
-      <div className="col" style={{ alignItems: 'center', gap: 8, textAlign: 'center', margin: '4px 0 18px' }}>
+      <div className="col" style={{ alignItems: 'center', gap: 8, textAlign: 'center', margin: '4px 0 16px' }}>
         <div style={{ position: 'relative' }}>
           <BrandLogo src={merchantLogo(t.paymentReceiver)} size={68} radius={34} alt={t.paymentReceiver}
             fallback={<span className="letter-avatar" style={{ width: 68, height: 68, fontSize: 28, background: categoryColor(t.paymentCategory) }}>{(t.paymentReceiver.trim()[0] ?? '?').toUpperCase()}</span>} />
@@ -410,7 +410,7 @@ export default function TransactionDetail({ tx, all, methods, hidden, onClose, o
             value={rule ? `${CADENCES.find((c) => c.key === rule.cadence)!.label}${rule.enabled ? '' : ' · paused'}` : 'Added automatically'} />
         )}
         {loan && <DetailRow icon={<span className="legend-icon"><Icon name="users" size={15} /></span>} label={loan.direction === 'LENT' ? 'Lent to' : 'Borrowed from'} value={loan.person} />}
-        {t.autoCaptured && <DetailRow icon={<span className="legend-icon"><Icon name="bell" size={15} /></span>} label="Source" value={t.seenIn?.length === 2 ? 'Payment screen, confirmed by the bank message' : t.seenIn?.[0] === 'screen' ? 'Payment screen, waiting for the bank message' : 'Auto-captured from a notification'} />}
+        {t.autoCaptured && <DetailRow icon={<span className="legend-icon"><Icon name="bell" size={15} /></span>} label="Source" value={t.seenIn?.includes('screen') && t.seenIn.length > 1 ? `Receipt, confirmed by the bank ${t.seenIn.includes('bank') ? 'message' : 'e-mail'}` : t.seenIn?.[0] === 'email' ? 'Bank e-mail' : t.seenIn?.[0] === 'screen' ? 'Payment screen, waiting for the bank message' : 'Auto-captured from a notification'} />}
       </div>
 
       {receipt && (
@@ -430,13 +430,13 @@ export default function TransactionDetail({ tx, all, methods, hidden, onClose, o
         <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { attach(e.target.files?.[0]); e.target.value = '' }} />
       </div>
       {pickRepeat && (
-        <div className="row" style={{ marginTop: 10, gap: 8 }} role="group" aria-label="How often">
+        <div className="row" style={{ marginTop: 12, gap: 8 }} role="group" aria-label="How often">
           {CADENCES.map((c) => <button key={c.key} className="qchip grow" style={{ justifyContent: 'center' }} onClick={() => makeRecurring(c.key)}>{c.label}</button>)}
         </div>
       )}
 
       {same.length > 1 && (
-        <div className="card pad" style={{ marginTop: 14 }}>
+        <div className="card pad" style={{ marginTop: 12 }}>
           <div className="row between" style={{ marginBottom: 12 }}>
             <b className="small">{credit ? 'From' : 'To'} {groupName}</b>
             <span className="muted small">{same.length} {credit ? 'times' : 'payments'} · {money(sameTotal)}</span>

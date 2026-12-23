@@ -51,7 +51,7 @@ export default function EnvelopesPage({ onBack }: { onBack: () => void }) {
       <p className="screen-sub" style={{ marginTop: -6 }}>What is left in each envelope this month.</p>
 
       {list.length === 0 ? (
-        <div className="card pad col" style={{ gap: 12, alignItems: 'center', textAlign: 'center', marginTop: 16 }}>
+        <div className="card pad col" style={{ gap: 12, alignItems: 'center', textAlign: 'center', marginTop: 12 }}>
           <span className="icon-tile" style={{ width: 52, height: 52, borderRadius: 18, background: 'var(--accent-soft)', color: 'var(--accent)' }}><Icon name="wallet" size={26} /></span>
           <b>No envelopes yet</b>
           <div className="muted small">Start with the 50/30/20 rule based on your income{income > 0 ? ` (${formatPrice(income, { round: true })}/mo)` : ''}, then adjust.</div>
@@ -60,7 +60,7 @@ export default function EnvelopesPage({ onBack }: { onBack: () => void }) {
         </div>
       ) : (
         <>
-          <div className="card pad row between" style={{ marginTop: 14 }}>
+          <div className="card pad row between" style={{ marginTop: 12 }}>
             <div><div className="label">Allocated</div><div className="num" style={{ fontSize: 24, fontWeight: 600 }}>{formatPrice(allocated, { round: true })}</div></div>
             <div style={{ textAlign: 'right' }}><div className="label">Income</div><div className="num" style={{ fontSize: 18, fontWeight: 600, color: income && allocated > income ? 'var(--danger)' : undefined }}>{income ? formatPrice(income, { round: true }) : '—'}</div></div>
           </div>
@@ -124,7 +124,7 @@ function EnvelopeSheet({ value, cats, takenBy, onClose, onSave, onDelete }: {
   return (
     <Sheet open={value !== null} onClose={onClose}>
       <SheetHeader title={existing ? 'Edit envelope' : 'New envelope'} onClose={onClose} />
-      <form className="col" style={{ gap: 14 }} onSubmit={(ev) => {
+      <form className="col" style={{ gap: 12 }} onSubmit={(ev) => {
         ev.preventDefault()
         if (!name.trim() || !(Number(amount) > 0) || !picked.length) return
         onSave({ id: existing?.id ?? uid(), name: name.trim(), color, amount: Number(amount), categories: picked, rollover })

@@ -76,7 +76,7 @@ export function BudgetsPage({ onBack }: { onBack: () => void }) {
         })}
       </div>
       {Object.keys(avg).length > 0 && (
-        <button className="btn block secondary" style={{ marginTop: 14 }} onClick={() => {
+        <button className="btn block secondary" style={{ marginTop: 12 }} onClick={() => {
           const next: CategoryBudgets = { ...budgets }
           Object.entries(avg).forEach(([c, v]) => { if (!next[c] && cats.includes(c)) next[c] = Math.ceil(v / 500) * 500 })
           setBudgets(next); toast('Budgets suggested', 'Based on your last 3 months. Tweak any of them.')
@@ -109,7 +109,7 @@ export function GoalsPage({ onBack }: { onBack: () => void }) {
           <div className="row between"><span className="big-amount" style={{ fontSize: 34 }}>{formatPrice(saved, { round: true })}</span><span className="muted small">of {formatPrice(target, { round: true })}</span></div>
         </div>
       )}
-      <div className="col" style={{ marginTop: 14 }}>
+      <div className="col" style={{ marginTop: 12 }}>
         {goals.length === 0 && <div className="empty"><b>No goals yet</b>Saving for a trip, a gadget or an emergency fund? Set a target and track every contribution.</div>}
         {goals.map((g) => {
           const pct = Math.min(100, Math.round((g.saved / g.target) * 100))
@@ -228,7 +228,7 @@ function ContributeSheet({ goal, onClose, onSave }: { goal: SavingsGoal | null; 
   return (
     <Sheet open={!!goal} onClose={onClose}>
       <SheetHeader title={<>Add to {goal?.name}</>} onClose={onClose} />
-      <form className="col" style={{ gap: 14 }} onSubmit={(e) => {
+      <form className="col" style={{ gap: 12 }} onSubmit={(e) => {
         e.preventDefault()
         const a = Number(amount)
         if (!goal || !(a > 0)) return

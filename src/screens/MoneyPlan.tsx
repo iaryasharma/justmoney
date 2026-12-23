@@ -175,7 +175,7 @@ function MemberSheet({ open, onClose, onSave }: { open: boolean; onClose: () => 
   return (
     <Sheet open={open} onClose={onClose}>
       <SheetHeader title={<>Add family member</>} onClose={onClose} />
-      <form className="col" onSubmit={(e) => { e.preventDefault(); if (!name.trim()) return; onSave({ id: uid(), name: name.trim(), relation: relation || null }); setName(''); setRelation(''); onClose() }}>
+      <form className="col" style={{ gap: 12 }} onSubmit={(e) => { e.preventDefault(); if (!name.trim()) return; onSave({ id: uid(), name: name.trim(), relation: relation || null }); setName(''); setRelation(''); onClose() }}>
         <MemberFields name={name} setName={setName} relation={relation} setRelation={setRelation} />
         <button className="btn block">Add</button>
       </form>
@@ -200,7 +200,7 @@ function CommitmentSheet({ open, onClose, onSave, family, onAddMember }: {
   return (
     <Sheet open={open} onClose={onClose}>
       <SheetHeader title={<>Monthly commitment</>} sub="Money that goes out every month before your own spending." onClose={onClose} />
-      <form className="col" style={{ gap: 14 }} onSubmit={(e) => {
+      <form className="col" style={{ gap: 12 }} onSubmit={(e) => {
         e.preventDefault()
         const a = Number(amount)
         if (!name.trim() || !(a > 0)) return
@@ -242,7 +242,7 @@ export function ReceiveSheet({ open, onClose, family }: { open: boolean; onClose
   return (
     <Sheet open={open} onClose={onClose}>
       <SheetHeader title={<>Money received</>} sub="From family, investments, work or anywhere else." onClose={onClose} />
-      <form className="col" style={{ gap: 14 }} onSubmit={(e) => {
+      <form className="col" style={{ gap: 12 }} onSubmit={(e) => {
         e.preventDefault()
         const a = Number(amount)
         if (!(a > 0)) return

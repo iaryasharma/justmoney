@@ -9,12 +9,14 @@ import { recordHold } from '../accounts/holds'
 import { Capacitor } from '@capacitor/core'
 import { aiProviderLabel, aiReady, extractInfo, extractInfoFromImage, localParseTransaction, sanitizeExtractedTransactions } from './ai'
 import { mergeIntoExisting } from './autocapture'
-import { addTransactionsBulk, buildVendorCategoryMap, getCategories, isBlockEvent } from '../core/data'
+import { describeUpdate } from './samePayment'
+import { addTransactionsBulk, buildVendorCategoryMap, getAll, getCategories, isBlockEvent } from '../core/data'
 import { getCurrency } from '../core/format'
 import { Capture, isNativeApp } from '../core/native'
 import { parseScreenshot, type OcrResult } from './screenshot'
 import { getFamily, INCOME_CATEGORIES } from '../core/money'
 import { enrichFromText } from '../accounts/accounts'
+import { parseBankEmail } from './email'
 import { looksLikeBankSms, parseBankSmsBatch } from './sms'
 import type { NewTransaction, Transaction } from '../core/types'
 
@@ -29,6 +31,8 @@ export interface ImportOutcome {
   notFound: number
   /** Screenshots that matched a payment already saved (by its reference, or amount and time): the entry got the payee's name instead of a duplicate. */
   updated?: number
+  /** Those entries as they are now, and what each one gained ("name", "reference"…). */
+  updates?: { tx: Transaction; gained: string[] }[]
   /** IPO / mandate blocks and unblocks saved as holds, not as transactions. */
   held?: number
   methods: Method[]
@@ -87,14 +91,16 @@ async function nanoExtract(text: string, what: 'screenshot' | 'message'): Promis
 
 /* ---------- images ---------- */
 
-async function readOneImage(input: ImageInput): Promise<{ rows: NewTransaction[]; method?: Method; failed?: boolean; held?: boolean; review?: boolean; partial?: Partial<NewTransaction> }> {
+async function readOneImage(input: ImageInput): Promise<{ rows: NewTransaction[]; method?: Method; failed?: boolean; held?: boolean; review?: boolean; email?: boolean; partial?: Partial<NewTransaction> }> {
   const ocr = await ocrImage(input)
   let guess: NewTransaction | null = null
   if (ocr && isBlockEvent(ocr.text)) { recordHold(ocr.text, Date.now()); return { rows: [], held: true } } // IPO / mandate block or unblock: kept as a hold
   if (ocr) {
+    const mail = parseBankEmail(ocr.text, true)
+    if (mail) return { rows: [mail], method: 'on-device', email: true }
     const p = parseScreenshot(ocr)
     if (p.failed) return { rows: [], failed: true }
-    if (p.tx && p.confidence === 'high') return { rows: [p.tx], method: 'on-device' }
+    if (p.tx && p.confidence === 'high') return { rows: [p.tx], method: 'on-device', review: p.check }
     guess = p.tx
     const viaNano = (await nanoExtract(ocr.text, 'screenshot')).map((r) => enrichFromText(r, ocr.text))
     if (viaNano.length) return { rows: viaNano, method: 'gemini-nano' }
@@ -117,12 +123,30 @@ async function readOneImage(input: ImageInput): Promise<{ rows: NewTransaction[]
  * receipt adds. A receipt read as ₹7330 or ₹2330 when the bank recorded ₹330 is that payment: "₹" was read as a leading 7 or 2.
  */
 export function matchShared(row: NewTransaction) {
-  const tx = { ...row, timestamp: row.timestamp ?? Date.now() }
+  // a receipt with no time on it can be shared hours later: it is matched by the day
+  const tx = { ...row, timestamp: row.timestamp ?? Date.now(), ...(row.timestamp === undefined ? { timeUnknown: true } : {}) }
   const hit = mergeIntoExisting(tx, 'screen', 3 * 3600000)
   if (hit) return hit
   const s = String(row.paymentAmount)
-  // shortcut: a real ₹250 receipt whose bank message has not come yet could join a nameless ₹50 entry; OCR confidence per digit would settle it
-  return /^[27]\d{2,}(?:\.\d+)?$/.test(s) ? mergeIntoExisting({ ...tx, paymentAmount: Number(s.slice(1)) }, 'screen', 3 * 3600000) : null
+  // only close in time: over 3 hours a real ₹274 Blinkit receipt would name someone else's ₹74 payment
+  // shortcut: within 15 minutes that can still happen; OCR confidence per digit would settle it
+  return row.timestamp !== undefined && /^[27]\d{2,}(?:\.\d+)?$/.test(s) ? mergeIntoExisting({ ...tx, paymentAmount: Number(s.slice(1)) }, 'screen') : null
+}
+
+function noteUpdate(out: ImportOutcome, before: Transaction) {
+  const tx = getAll().find((t) => t.id === before.id) ?? before
+  out.updated = (out.updated ?? 0) + 1
+  out.updates = [...(out.updates ?? []), { tx, gained: describeUpdate(before, tx) }]
+}
+
+/** Saves a shared bank e-mail, or completes the entry that a notification or SMS already made. */
+function saveEmail(row: NewTransaction, out: ImportOutcome, extra?: Partial<NewTransaction>) {
+  const hit = mergeIntoExisting({ ...row, timestamp: row.timestamp ?? Date.now() }, 'email')
+  if (hit) { noteUpdate(out, hit); return }
+  const r = addTransactionsBulk([{ ...row, ...extra }], { matched: true })
+  out.added.push(...r.rows)
+  out.skipped += r.skipped
+  if (!out.methods.includes('on-device')) out.methods.push('on-device')
 }
 
 export async function importImages(inputs: ImageInput[], extra?: Partial<NewTransaction>): Promise<ImportOutcome> {
@@ -132,16 +156,17 @@ export async function importImages(inputs: ImageInput[], extra?: Partial<NewTran
     if (r.failed) { out.failed++; continue }
     if (r.held) { out.held = (out.held ?? 0) + 1; continue }
     if (!r.rows.length) { out.notFound++; out.partial ??= r.partial; continue }
+    if (r.email) { saveEmail(r.rows[0], out, extra); continue }
     // a payment screenshot of money already saved from the bank message: complete that entry (payee name, reference), do not add another
     const fresh: NewTransaction[] = []
     for (const row of r.rows) {
       // however the picture was read, the bank's entry for the same payment is completed, never doubled
       const hit = matchShared(row)
-      if (hit) out.updated = (out.updated ?? 0) + 1
+      if (hit) noteUpdate(out, hit)
       else fresh.push(row)
     }
     if (!fresh.length) continue
-    const res = addTransactionsBulk(fresh.map((x) => ({ ...x, ...(r.method === 'on-device' && (x.paymentApp || x.ref) ? { seenIn: ['screen' as const] } : {}), ...extra })))
+    const res = addTransactionsBulk(fresh.map((x) => ({ ...x, ...(x.timestamp === undefined ? { timeUnknown: true } : {}), ...(r.method === 'on-device' && (x.paymentApp || x.ref) ? { seenIn: ['screen' as const] } : {}), ...extra })), { matched: true })
     out.added.push(...res.rows)
     out.skipped += res.skipped
     if (r.method && !out.methods.includes(r.method)) out.methods.push(r.method)
@@ -162,6 +187,8 @@ export async function importText(raw: string, extra?: Partial<NewTransaction>): 
     out.added.push(...res.rows); out.skipped += res.skipped; out.methods.push(method); out.needsReview ||= review
     return out
   }
+  const mail = parseBankEmail(text, true)
+  if (mail) { saveEmail(mail, out, extra); return out }
   if (looksLikeBankSms(text)) {
     const rows = parseBankSmsBatch(text)
     if (rows.length) return save(rows, 'sms')

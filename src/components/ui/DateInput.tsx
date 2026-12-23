@@ -100,7 +100,7 @@ export function DateInput({ type, value, onChange, min, max, className = 'input'
               <div className="df-col short" role="listbox" aria-label="AM or PM">{(['AM', 'PM'] as const).map((p) => { const sel = (h24 < 12 ? 'AM' : 'PM') === p; return <button type="button" key={p} role="option" aria-selected={sel} className={`df-cell${sel ? ' on' : ''}`} onClick={() => setHM((h24 % 12) + (p === 'PM' ? 12 : 0), mins)}>{p}</button> })}</div>
             </div>
           )}
-          {type !== 'date' && type !== 'month' && <button type="button" className="btn block" style={{ marginTop: 14 }} onClick={() => apply(type === 'time' ? time : `${day}T${time}`)}>Done</button>}
+          {type !== 'date' && type !== 'month' && <button type="button" className="btn block" style={{ marginTop: 12 }} onClick={() => apply(type === 'time' ? time : `${day}T${time}`)}>Done</button>}
           {type === 'date' && !off(todayIso(), 10) && <button type="button" className="link" style={{ display: 'block', margin: '10px auto 0', padding: '6px 10px' }} onClick={() => apply(todayIso())}>Today</button>}
         </div>
       </Sheet>, document.body)}

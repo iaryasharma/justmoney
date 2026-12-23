@@ -275,7 +275,7 @@ export default function Home({ onEdit, onOpenAccounts, onPlanner, openTxId, onOp
         </button>
       </div>
 
-      <div className="dim small" style={{ marginTop: 18 }}>Spent in {new Date(sel.year, sel.month).toLocaleDateString('en-IN', { month: 'long' })}</div>
+      <div className="dim small" style={{ marginTop: 16 }}>Spent in {new Date(sel.year, sel.month).toLocaleDateString('en-IN', { month: 'long' })}</div>
       <div className="row between" style={{ marginTop: 2 }}>
         <div className="home-amount">{hidden ? `${currencySymbol()}••••••` : <CountUp value={total} format={(v) => formatPrice(v, { round: true })} />}</div>
         <button onClick={() => setHidden(!hidden)} className="eye-btn" aria-label={hidden ? 'Show amounts' : 'Hide amounts'}><Icon name={hidden ? 'eyeOff' : 'eye'} size={26} /></button>
@@ -341,14 +341,14 @@ export default function Home({ onEdit, onOpenAccounts, onPlanner, openTxId, onOp
       {!firstRun && show('goals') && <GoalStrip txns={all} hidden={hidden} onOpen={() => onPlanner('goals')} />}
       {!firstRun && <CoachTip count={all.length} />}
 
-      {!firstRun && <div className="row" style={{ marginTop: 14 }}>
+      {!firstRun && <div className="row" style={{ marginTop: 12 }}>
         <button className="btn sm secondary grow" onClick={() => { requestQuickSplit(); onPlanner('split') }}>
           <Icon name="split" size={16} /> Split a bill
         </button>
       </div>}
 
       {all.length > 0 && <>
-      <div className="row" style={{ marginTop: 22, gap: 10 }}>
+      <div className="row" style={{ marginTop: 24, gap: 10 }}>
         <div className="row grow" style={{ position: 'relative' }}>
           <span className="muted" style={{ position: 'absolute', left: 16, display: 'flex' }}><Icon name="search" size={20} /></span>
           <input className="input search-box" onFocus={() => setSearchFocus(true)} onBlur={() => setSearchFocus(false)} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search" aria-describedby="search-hint" aria-label="Search transactions" />
@@ -372,13 +372,13 @@ export default function Home({ onEdit, onOpenAccounts, onPlanner, openTxId, onOp
         ))}
       </div>
       {shopOn && quick.includes('business') && pending.count > 0 && (
-        <div className="card pad" style={{ marginTop: 10 }}>
+        <div className="card pad" style={{ marginTop: 12 }}>
           <div className="row between"><b>Awaiting bank payout</b><b className="num">{formatPrice(pending.total, { round: true })}</b></div>
           <div className="dim small" style={{ marginTop: 4, lineHeight: 1.45 }}>{pending.count} sale{pending.count === 1 ? '' : 's'} still with PhonePe or Paytm since {new Date(pending.since).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}. When the bank credits them, that credit is matched to these and not counted as income again.</div>
         </div>
       )}
       {highlight && (
-        <div className="row" style={{ marginTop: 10 }}>
+        <div className="row" style={{ marginTop: 12 }}>
           <button className="qchip on" onClick={() => setHighlight(null)}><Icon name={categoryIcon(highlight)} size={14} />{highlight}<Icon name="close" size={13} /></button>
         </div>
       )}
@@ -389,7 +389,7 @@ export default function Home({ onEdit, onOpenAccounts, onPlanner, openTxId, onOp
         </div>
       )}
 
-      <div className="tabs-line" style={{ marginTop: 14 }}>
+      <div className="tabs-line" style={{ marginTop: 12 }}>
         {(['ALL', 'EXPENSES', 'INCOME'] as const).map((f) => (
           <button key={f} className={filter === f ? 'on' : ''} onClick={() => setFilter(f)}>{f === 'ALL' ? 'All' : f === 'EXPENSES' ? 'Expenses' : 'Income'}</button>
         ))}
@@ -453,7 +453,7 @@ export default function Home({ onEdit, onOpenAccounts, onPlanner, openTxId, onOp
           <input className="input grow" autoFocus placeholder="e.g. goa-trip" value={tagDraft} onChange={(e) => setTagDraft(e.target.value)} aria-label="Tag" />
           <button className="btn sm" disabled={!tagDraft.trim()}>Add</button>
         </form>
-        {allTags.length > 0 && <div className="row wrap" style={{ gap: 8, marginTop: 14 }}>{allTags.map((t) => <button key={t} className="chip" onClick={() => bulkTag(t)}>{t}</button>)}</div>}
+        {allTags.length > 0 && <div className="row wrap" style={{ gap: 8, marginTop: 12 }}>{allTags.map((t) => <button key={t} className="chip" onClick={() => bulkTag(t)}>{t}</button>)}</div>}
       </Sheet>
       <ReviewSheet open={reviewOpen} all={all} onClose={() => setReviewOpen(false)} />
       <TransactionDetail tx={detail} all={all} methods={methods} hidden={hidden} onClose={() => setDetail(null)} onEdit={onEdit}
@@ -500,7 +500,7 @@ function FilterSheet({ open, onClose, value, onChange, categories, methods, tags
   return (
     <Sheet open={open} onClose={onClose}>
       <SheetHeader title="Filters" onClose={onClose} />
-      <div className="col" style={{ gap: 16 }}>
+      <div className="col" style={{ gap: 12 }}>
         <div className="field"><label>When</label>
           <div className="row wrap" style={{ gap: 8 }}>
             <button className={`chip${!wideDates(value) ? ' on' : ''}`} onClick={() => onChange({ ...value, allTime: false, month: '', from: '', to: '' })}>Month on screen</button>
@@ -549,7 +549,7 @@ function CategoryBudgetList({ txns }: { txns: Transaction[] }) {
   if (!entries.length) return null
   const spentBy = (c: string) => txns.filter((t) => t.paymentType === 'DEBIT' && t.paymentCategory === c).reduce((a, t) => a + t.paymentAmount, 0)
   return (
-    <div className="card pad col" style={{ marginTop: 10, gap: 12 }}>
+    <div className="card pad col" style={{ marginTop: 12, gap: 12 }}>
       {entries.map(([c, cap]) => {
         const spent = spentBy(c)
         const pct = Math.round((spent / cap) * 100)
@@ -908,7 +908,7 @@ export function MonthPicker({ open, value, onClose, onConfirm }: {
   return (
     <Sheet open={open} onClose={onClose}>
       <h2 className="h2" style={{ marginBottom: 16 }}>Select Month</h2>
-      <div className="row between" style={{ marginBottom: 14 }}>
+      <div className="row between" style={{ marginBottom: 12 }}>
         <button className="icon-btn" onClick={() => setYear(year - 1)} aria-label="Previous year"><Icon name="back" size={18} /></button>
         <b style={{ fontSize: 18 }}>{year}</b>
         <button className="icon-btn" disabled={year >= now.getFullYear()} style={{ opacity: year >= now.getFullYear() ? 0.3 : 1 }} onClick={() => setYear(year + 1)} aria-label="Next year"><Icon name="chevron" size={18} /></button>
@@ -919,7 +919,7 @@ export function MonthPicker({ open, value, onClose, onConfirm }: {
           return <button key={m} disabled={future} className={`chip${m === month ? ' on' : ''}`} style={{ justifyContent: 'center', opacity: future ? 0.3 : 1 }} onClick={() => setMonth(m)}>{monthShort(m)}</button>
         })}
       </div>
-      <div className="row" style={{ marginTop: 20, justifyContent: 'flex-end' }}>
+      <div className="row" style={{ marginTop: 12, justifyContent: 'flex-end' }}>
         <button className="btn sm secondary" onClick={onClose}>Cancel</button>
         <button className="btn sm" onClick={() => onConfirm({ year, month })}>Confirm</button>
       </div>

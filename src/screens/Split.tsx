@@ -76,7 +76,7 @@ export default function Split({ onBack }: { onBack?: () => void } = {}) {
       {(owedToYou > 0 || youOwe > 0) && <div className="muted small" style={{ marginTop: 6 }}>{formatPrice(owedToYou)} owed to you · {formatPrice(youOwe)} you owe</div>}
 
       {pending && (
-        <div className="card pad col" style={{ marginTop: 16, gap: 10, borderColor: 'var(--accent)' }} role="status">
+        <div className="card pad col" style={{ marginTop: 12, gap: 10, borderColor: 'var(--accent)' }} role="status">
           <div className="row between">
             <b>Split “{pending.description}” · {formatPrice(pending.amount, { round: true })}</b>
             <button className="icon-btn" style={{ width: 32, height: 32 }} onClick={() => setPending(null)} aria-label="Cancel split"><Icon name="close" size={14} /></button>
@@ -96,7 +96,7 @@ export default function Split({ onBack }: { onBack?: () => void } = {}) {
         const due = overdueFriends(projects, people, txns, rows)
         if (!due.length) return null
         return (
-          <div className="card pad col" style={{ marginTop: 16, gap: 8, borderColor: 'var(--amber)' }} role="status">
+          <div className="card pad col" style={{ marginTop: 12, gap: 8, borderColor: 'var(--amber)' }} role="status">
             <b className="small">Time to settle</b>
             {due.slice(0, 3).map((d) => (
               <button key={`${d.project.id}-${d.person.id}`} className="row" style={{ gap: 10, textAlign: 'left' }} onClick={() => setSettle({ projectId: d.project.id, person: d.person, amount: d.amount, owesYou: true })}>
@@ -108,14 +108,14 @@ export default function Split({ onBack }: { onBack?: () => void } = {}) {
         )
       })()}
 
-      <button className="btn block" style={{ marginTop: 18 }} onClick={() => { setQuickSplitPrefill(null); setSheet('quicksplit') }}>Split a bill</button>
-      <div className="row" style={{ marginTop: 10, gap: 8 }}>
+      <button className="btn block" style={{ marginTop: 12 }} onClick={() => { setQuickSplitPrefill(null); setSheet('quicksplit') }}>Split a bill</button>
+      <div className="row" style={{ marginTop: 12, gap: 8 }}>
         <button className="btn sm secondary" onClick={() => setSheet('project')}><Icon name="plus" size={16} /> Group</button>
         <button className="btn sm secondary" onClick={() => setSheet('bottle')}>Who pays?</button>
       </div>
       {sheet === 'bottle' && <BottleSpin open onClose={() => setSheet(null)} names={['You', ...new Set(people.filter((p) => !p.isCurrentUser).map((p) => p.name.trim()).filter(Boolean))]} />}
 
-      <div className="segmented" style={{ marginTop: 20 }}>
+      <div className="segmented" style={{ marginTop: 12 }}>
         {(['FRIENDS', 'GROUPS', 'SETTLED'] as const).map((t) => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t[0] + t.slice(1).toLowerCase()}</button>)}
       </div>
 
@@ -195,7 +195,7 @@ function GroupDetail({ project, onBack, settle, setSettle, prefill, onPrefillDon
 
   return (
     <div className="page">
-      <div className="row between" style={{ marginBottom: 14 }}>
+      <div className="row between" style={{ marginBottom: 16 }}>
         <button className="icon-btn" onClick={onBack} aria-label="Back"><Icon name="back" size={20} /></button>
         <button className="icon-btn" aria-label="Delete group" onClick={async () => {
           if (await confirm({ title: `Delete "${project.name}"?`, body: project.direct ? 'This removes your split history with them. The bank payments count in full again.' : 'This removes the group, its people and all its expenses.', confirm: 'Delete', danger: true })) { for (const x of read<SplitTxn[]>(KEYS.splitTransactions, []).filter((x) => x.projectId === project.id)) unsplitLinked(x.id); deleteProject(project.id); onBack() }
@@ -203,7 +203,7 @@ function GroupDetail({ project, onBack, settle, setSettle, prefill, onPrefillDon
       </div>
       <h1 className="h1">{project.name}</h1>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 10, marginTop: 16 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 12, marginTop: 16 }}>
         <div className="card pad"><div className="label">Friends</div><div className="h2 num">{members.length - 1}</div></div>
         <div className="card pad"><div className="label">Expenses</div><div className="h2 num">{ptx.filter((t) => t.transactionType !== 'SETTLEMENT').length}</div></div>
         <div className="card pad"><div className="label">Total Spent</div><div className="h2 num">{formatPrice(spent, { round: true })}</div></div>
@@ -397,7 +397,7 @@ function QuickSplitSheet({ open, onClose, prefill }: {
     <>
       <Sheet open={open} onClose={onClose}>
         <SheetHeader title={<>Split a bill</>} sub="Split with friends directly — no group required." onClose={onClose} />
-        <div className="col" style={{ gap: 14 }}>
+        <div className="col" style={{ gap: 12 }}>
           <div className="field">
             <label>Description</label>
             <input className="input" autoFocus value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Dinner, Taxi, Coffee" />
@@ -481,7 +481,7 @@ function AddProjectSheet({ open, onClose, selfName, onCreated }: { open: boolean
   return (
     <Sheet open={open} onClose={onClose}>
       <SheetHeader title={<>New group</>} sub="Start splitting expenses with friends." onClose={onClose} />
-      <form className="col" onSubmit={(e) => { e.preventDefault(); if (!name.trim()) return; const p = createProject(name.trim(), selfName); setName(''); onClose(); onCreated(p.id) }}>
+      <form className="col" style={{ gap: 12 }} onSubmit={(e) => { e.preventDefault(); if (!name.trim()) return; const p = createProject(name.trim(), selfName); setName(''); onClose(); onCreated(p.id) }}>
         <div className="field"><label>Group name</label><input className="input" autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Trip to Goa, Roommates" /></div>
         <button className="btn block" disabled={!name.trim()}>Create group</button>
       </form>
@@ -505,7 +505,7 @@ function AddPeopleSheet({ open, onClose, projectId }: { open: boolean; onClose: 
       <button className="btn block" style={{ marginTop: 12 }} onClick={() => setPicking(true)}><Icon name="users" size={18} />Choose from contacts</button>
       <div className="label" style={{ marginTop: 16 }}>{contacts.length ? 'Your people' : 'Quick add'}</div>
       <div className="chips" style={{ marginTop: 8 }}>{(contacts.length ? contacts.map((c) => c.name).slice(0, 12) : ['Alex', 'Priya', 'Rohan', 'Taylor']).map((n) => <button key={n} className="chip" onClick={() => add(n)}>+ {n}</button>)}</div>
-      <button className="btn block" style={{ marginTop: 18 }} disabled={!names.length && !draft.trim()} onClick={() => {
+      <button className="btn block" style={{ marginTop: 12 }} disabled={!names.length && !draft.trim()} onClick={() => {
         const all = draft.trim() ? [...names, draft.trim()] : names
         addPeople(projectId, all); toast(`Added ${all.length} ${all.length === 1 ? 'person' : 'people'}`); setNames([]); setDraft(''); onClose()
       }}>Add {names.length + (draft.trim() ? 1 : 0) || ''} {names.length + (draft.trim() ? 1 : 0) === 1 ? 'person' : 'people'}</button>
@@ -599,7 +599,7 @@ function AddExpenseSheet({ open, onClose, project, members, editing, rows, prefi
   return (
     <Sheet open={open} onClose={onClose}>
       <SheetHeader title={<>Add expense</>} sub="Capture what you spent, who paid, and how to split it." onClose={onClose} />
-      <div className="col" style={{ gap: 14 }}>
+      <div className="col" style={{ gap: 12 }}>
         <div className="field"><label>Description</label><input className="input" value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Dinner, Taxi" /></div>
         <div className="field"><label>Amount</label><input className="input" inputMode="decimal" value={mode === 'ITEMS' ? (itemTotal ? String(itemTotal) : '') : amount} readOnly={mode === 'ITEMS'} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} placeholder="0.00" />{mode === 'ITEMS' && <div className="dim tiny">The items plus tax and charges</div>}</div>
         <div className="field"><label>Category</label><div className="chips">{SPLIT_CATEGORIES.map((c) => <button key={c} className={`chip${category === c ? ' on' : ''}`} onClick={() => setCategory(category === c ? undefined : c)}>{c}</button>)}</div></div>
@@ -664,7 +664,7 @@ function SplitSettingsSheet({ open, onClose }: { open: boolean; onClose: () => v
   return (
     <Sheet open={open} onClose={onClose}>
       <SheetHeader title="Split settings" onClose={onClose} />
-      <div className="col" style={{ gap: 14 }}>
+      <div className="col" style={{ gap: 12 }}>
         <div className="field"><label>Your UPI ID</label><input className="input" value={draft} onChange={(e) => { setDraft(e.target.value.trim()); setErr('') }} placeholder="yourname@okhdfcbank" autoCapitalize="none" /></div>
         {err && <div className="error-text">{err}</div>}
         <div className="dim small">Add your UPI ID so friends can pay you back in one tap. UPI is available in India only.</div>
@@ -753,13 +753,13 @@ function SettleUpSheet({ projectId, person, amount, owesYou, onClose }: { projec
       </p>
       {owesYou && india && (upi ? (
         qr && showQr && (
-          <div className="col" style={{ alignItems: 'center', gap: 8, margin: '6px 0 14px' }}>
+          <div className="col" style={{ alignItems: 'center', gap: 8, margin: '6px 0 12px' }}>
             <img src={qr} alt="UPI payment QR" style={{ width: 200, height: 200, borderRadius: 16, background: '#fff', padding: 8 }} />
             <div className="dim tiny">Ask {person.name} to scan this with any UPI app to pay you · {upi}</div>
           </div>
         )
       ) : (
-        <form className="card pad col" style={{ margin: '6px 0 14px' }} onSubmit={(e) => { e.preventDefault(); if (UPI_RE.test(draft)) setUpi(draft); else toast('That doesn’t look like a valid UPI ID', 'e.g. name@okhdfcbank') }}>
+        <form className="card pad col" style={{ margin: '6px 0 12px' }} onSubmit={(e) => { e.preventDefault(); if (UPI_RE.test(draft)) setUpi(draft); else toast('That doesn’t look like a valid UPI ID', 'e.g. name@okhdfcbank') }}>
           <div className="small">Add your UPI ID so {person.name} can pay you back in one tap.</div>
           <div className="row"><input className="input grow" value={draft} onChange={(e) => setDraft(e.target.value.trim())} placeholder="yourname@okhdfcbank" /><button className="btn sm">Save</button></div>
         </form>
@@ -820,7 +820,7 @@ function ItemsEditor({ items, setItems, extras, setExtras, members, shares, scan
   const patch = (i: number, p: Partial<SplitItem>) => setItems(items.map((it, j) => (j === i ? { ...it, ...p } : it)))
   const short = (m: SplitPerson) => (m.isCurrentUser ? 'You' : m.name.split(' ')[0])
   return (
-    <div className="col" style={{ gap: 10 }}>
+    <div className="col" style={{ gap: 12 }}>
       <label className="btn block secondary" style={{ cursor: 'pointer' }}>
         <Icon name="image" size={18} />{scanning ? 'Reading the bill…' : items.length ? 'Scan another bill' : 'Scan the bill'}
         <input type="file" accept="image/*" capture="environment" hidden disabled={scanning} onChange={(e) => { onScan(e.target.files?.[0]); e.target.value = '' }} />

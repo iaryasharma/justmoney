@@ -16,7 +16,7 @@ import { titleCase } from '../core/format'
 const UNITS: Record<string, number> = { zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19 }
 const TENS: Record<string, number> = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 }
 const SCALE: Record<string, number> = { thousand: 1000, lakh: 100000, lakhs: 100000, lac: 100000, lacs: 100000, crore: 10000000, crores: 10000000 }
-const MULT: Record<string, number> = { k: 1000, lakh: 100000, lakhs: 100000, lac: 100000, lacs: 100000, cr: 10000000, crore: 10000000, crores: 10000000 }
+const MULT: Record<string, number> = { k: 1000, l: 100000, hundred: 100, thousand: 1000, hazar: 1000, hazaar: 1000, lakh: 100000, lakhs: 100000, lac: 100000, lacs: 100000, cr: 10000000, crore: 10000000, crores: 10000000 }
 
 export interface AmountHit { value: number; start: number; end: number; marked: boolean }
 
@@ -26,7 +26,7 @@ const CUR_WORD = /^(?:rupees?|rs\.?|inr|bucks|rupaye|rupaiye|₹)$/i
 /** Every number in the text, written as digits or as words, with where it sits. */
 export function numbersIn(text: string): AmountHit[] {
   const out: AmountHit[] = []
-  const re = new RegExp(String.raw`(?<![\w.])(${CUR})?\s*(\d{1,3}(?:,\d{2,3})+|\d+)(?:\.(\d{1,2}))?(?:\s*(k|lakhs?|lacs?|crores?|cr)\b)?`, 'gi')
+  const re = new RegExp(String.raw`(?<![\w.])(${CUR})?\s*(\d{1,3}(?:,\d{2,3})+|\d+)(?:\.(\d+))?(?:\s*(k|l|hundred|thousand|hazaa?r|lakhs?|lacs?|crores?|cr)\b)?`, 'gi')
   for (const m of text.matchAll(re)) {
     const start = m.index ?? 0
     const end = start + m[0].length
@@ -40,7 +40,9 @@ export function numbersIn(text: string): AmountHit[] {
     if (/^:\d/.test(after) || /\d:$/.test(before) || /\d[/-]$/.test(before) || /^[/-]\d/.test(after)) continue
     if (m[2].replace(/,/g, '').length >= 10) continue
     const base = Number(`${m[2].replace(/,/g, '')}${m[3] ? `.${m[3]}` : ''}`)
-    const value = base * (m[4] ? MULT[m[4].toLowerCase()] ?? 1 : 1)
+    // "1.5L" is lakh, but "2l milk 120" is litres: only a capital L, and only when it is the one number in the text
+    const litres = /^l$/i.test(m[4] ?? '') && (m[4] !== 'L' || /\d/.test(text.slice(0, start) + text.slice(end)))
+    const value = Math.round(base * (m[4] && !litres ? MULT[m[4].toLowerCase()] ?? 1 : 1) * 100) / 100
     const next = text.slice(end).trimStart().split(/\s+/)[0] ?? ''
     out.push({ value, start, end, marked: !!m[1] || CUR_WORD.test(next) })
   }
@@ -48,6 +50,7 @@ export function numbersIn(text: string): AmountHit[] {
   const words = [...text.matchAll(/[A-Za-z']+/g)]
   for (let i = 0; i < words.length; i++) {
     const w = words[i][0].toLowerCase()
+    if (out.some((a) => words[i].index >= a.start && words[i].index < a.end)) continue // the "thousand" of "5 thousand", already read
     if (!(w in UNITS) && !(w in TENS) && w !== 'hundred' && !(w in SCALE)) continue
     if (w === 'one' && !(words[i + 1] && /^(?:hundred|thousand|lakhs?|lacs?|crores?)$/i.test(words[i + 1][0]))) continue // "one" alone is rarely an amount
     let j = i, total = 0, cur = 0, any = false

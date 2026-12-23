@@ -14,10 +14,10 @@ export function SaveTips({ all }: { all: Transaction[] }) {
   const total = tips.reduce((a, t) => a + t.yearly, 0)
   return (
     <>
-      <div className="row between" style={{ margin: '26px 4px 10px' }}>
+      <div className="row between" style={{ margin: '24px 4px 8px' }}>
         <div className="group-label" style={{ margin: 0, flex: 1 }}><Icon name="trend" size={14} /> Where you can save</div>
       </div>
-      <div className="card pad row between" style={{ marginBottom: 10 }}>
+      <div className="card pad row between" style={{ marginBottom: 12 }}>
         <span className="muted small">Potential, if you act on these</span>
         <b className="num" style={{ color: 'var(--credit)', fontSize: 18 }}>≈ {formatPrice(total, { round: true })}/yr</b>
       </div>
@@ -50,7 +50,7 @@ export function StreakCard({ all }: { all: Transaction[] }) {
   const pct = active && prog ? Math.min(100, Math.round((prog.spent / active.cap) * 100)) : 0
 
   return (
-    <div className="card pad col" style={{ gap: 14, marginTop: 14 }}>
+    <div className="card pad col" style={{ gap: 14, marginTop: 12 }}>
       <div className="row" style={{ gap: 12 }}>
         <span className="icon-tile" style={{ background: 'rgba(255,149,0,.15)', color: '#FF9500', width: 46, height: 46, borderRadius: 16 }}><Icon name="sparkles" size={22} /></span>
         <div className="grow">

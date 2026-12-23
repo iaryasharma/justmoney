@@ -5,7 +5,7 @@ export interface Transaction {
   /** The bank's UPI / UTR reference number, when the message or screen gave one: the exact way to tell the same payment from another. */
   ref?: string
   /** Where the capture came from: the UPI app's success screen, the bank's message, or both (which means the bank confirmed it). */
-  seenIn?: ('screen' | 'bank')[]
+  seenIn?: ('screen' | 'bank' | 'email')[]
   /** The other side's UPI id or mobile number as the message wrote it (never a masked one): what a name is remembered against. */
   payeeId?: string
   id: string
@@ -146,7 +146,8 @@ export interface PaymentReminder {
 
 export interface NotificationPrefs { daily: boolean; weekly: boolean; bimonthly: boolean; monthly: boolean }
 
-export interface Insight { suggestion: string; tip: string }
+/** `kind` is set on the AI's analysis only. */
+export interface Insight { suggestion: string; tip: string; kind?: 'budget' | 'trend' | 'forecast' | 'action' }
 export interface InsightsCacheEntry { monthKey: string; suggestions: Insight[]; fetchedAt: number; currency: string }
 
 export type RecurringCadence = 'WEEKLY' | 'MONTHLY' | 'YEARLY'

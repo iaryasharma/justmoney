@@ -42,7 +42,7 @@ export default function IpoPage({ onBack }: { onBack: () => void }) {
 
       <div className="section-label">Your applications</div>
       {apps.length === 0 && <div className="empty small"><b>No IPO applications yet</b>When your bank blocks money for an IPO, it shows here, with what happened to it.</div>}
-      <div className="col stagger" style={{ gap: 10 }}>
+      <div className="col stagger" style={{ gap: 12 }}>
         {apps.map((a) => {
           const hold = holds.find((h) => h.id === a.id)
           const s = STATUS[a.status]

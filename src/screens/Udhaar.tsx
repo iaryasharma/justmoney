@@ -43,19 +43,19 @@ export default function UdhaarPage({ onBack }: { onBack: () => void }) {
   return (
     <div className="page">
       <PageHeader title="Customer credit" onBack={onBack} />
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
         <div className="card pad"><div className="label">Customers owe</div><div className="h2 num" style={{ color: t.owed ? 'var(--amber)' : undefined }}>{fmt(t.owed)}</div></div>
         <div className="card pad"><div className="label">Overdue</div><div className="h2 num" style={{ color: t.overdue ? 'var(--danger)' : undefined }}>{fmt(t.overdue)}</div></div>
       </div>
       <button className="btn block" style={{ marginTop: 12 }} onClick={() => setAdding(true)}><Icon name="plus" size={18} />Sold on credit</button>
-      <div className="col" style={{ marginTop: 14 }}>
+      <div className="col" style={{ marginTop: 12 }}>
         {open.length === 0 && <div className="empty"><b>Nobody owes you</b>Write down goods given on credit. It becomes income when the customer pays, not before.</div>}
         {open.map(card)}
       </div>
       {done.length > 0 && (
         <>
           <button className="link small" style={{ marginTop: 14 }} onClick={() => setShowPaid(!showPaid)}>{showPaid ? 'Hide' : 'Show'} paid ({done.length})</button>
-          {showPaid && <div className="col" style={{ marginTop: 10 }}>{done.map(card)}</div>}
+          {showPaid && <div className="col" style={{ marginTop: 12 }}>{done.map(card)}</div>}
         </>
       )}
       <p className="dim tiny" style={{ marginTop: 14, lineHeight: 1.5 }}>Credit given is not counted as sales until it is paid, so the plan never counts money you do not have.</p>

@@ -42,11 +42,11 @@ export default function AccountsPage({ onBack }: { onBack: () => void }) {
         <div className="card pad">
           <div className="label">Total in bank accounts</div>
           <div className="big-amount" style={{ fontSize: 34 }}>{formatPrice(total, { round: true })}</div>
-          {banks.length > 1 && <button className="btn sm secondary" style={{ marginTop: 10 }} onClick={() => setSheet('transfer')}><Icon name="repeat" size={16} /> Move money between accounts</button>}
+          {banks.length > 1 && <button className="btn sm secondary" style={{ marginTop: 12 }} onClick={() => setSheet('transfer')}><Icon name="repeat" size={16} /> Move money between accounts</button>}
         </div>
       )}
 
-      <button className="card pad row" style={{ width: '100%', textAlign: 'left', marginTop: 10 }} onClick={() => setSheet('salary')}>
+      <button className="card pad row" style={{ width: '100%', textAlign: 'left', marginTop: 12 }} onClick={() => setSheet('salary')}>
         <Icon name="calendar" />
         <div className="grow">
           <div style={{ fontWeight: 600 }}>Salary</div>
@@ -59,7 +59,7 @@ export default function AccountsPage({ onBack }: { onBack: () => void }) {
         <Icon name="chevron" size={18} />
       </button>
 
-      <div className="col" style={{ marginTop: 14 }}>
+      <div className="col" style={{ marginTop: 12 }}>
         {methods.length === 0 && <div className="empty"><b>No accounts yet</b>Add your bank accounts (e.g. Kotak, UCO) with their current balance, plus cards and cash. Payments from SMS and screenshots are matched to them automatically.<div style={{ marginTop: 16 }}><button className="btn" onClick={() => setSheet('add')}><Icon name="plus" size={16} /> Add an account</button></div></div>}
         {methods.map((m) => {
           const count = txns.filter((t) => t.paymentMethodId === m.id).length
@@ -138,7 +138,7 @@ function AccountSheet({ open, onClose, onSave, usedColors, accounts }: { open: b
   return (
     <Sheet open={open} onClose={onClose}>
       <SheetHeader title={<>Add an account</>} onClose={onClose} />
-      <form className="col" style={{ gap: 14 }} onSubmit={(e) => {
+      <form className="col" style={{ gap: 12 }} onSubmit={(e) => {
         e.preventDefault()
         if (!name.trim()) return
         const card = type === 'DEBIT_CARD' && !!spendsFrom
@@ -224,7 +224,7 @@ function BalanceSheet({ account, txns, onClose, onSave }: { account: PaymentMeth
   return (
     <Sheet open={!!account} onClose={onClose}>
       <SheetHeader title={<>Balance in {account?.name}</>} sub="Type what your bank app shows right now. Transactions from now on will move it." onClose={onClose} />
-      <form className="col" onSubmit={(e) => { e.preventDefault(); if (!account || value.trim() === '') return; onSave(account, Number(value) || 0); setValue(''); onClose() }}>
+      <form className="col" style={{ gap: 12 }} onSubmit={(e) => { e.preventDefault(); if (!account || value.trim() === '') return; onSave(account, Number(value) || 0); setValue(''); onClose() }}>
         {current !== null && <div className="muted small">JustMoney currently shows {formatPrice(current)}</div>}
         <input className="input num" autoFocus inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value.replace(/[^0-9.-]/g, ''))} placeholder="Current balance" />
         <button className="btn block">Save balance</button>
@@ -242,7 +242,7 @@ function TransferSheet({ open, onClose, accounts }: { open: boolean; onClose: ()
   return (
     <Sheet open={open} onClose={onClose}>
       <SheetHeader title={<>Move money</>} sub="Between your own accounts — not counted as spending or income." onClose={onClose} />
-      <form className="col" style={{ gap: 14 }} onSubmit={(e) => {
+      <form className="col" style={{ gap: 12 }} onSubmit={(e) => {
         e.preventDefault()
         const a = Number(amount)
         const f = accounts.find((m) => m.id === from), t = accounts.find((m) => m.id === to)
@@ -271,7 +271,7 @@ function SalarySheet({ open, onClose, accounts, value, income }: { open: boolean
   return (
     <Sheet open={open} onClose={onClose}>
       <SheetHeader title={<>Salary</>} sub={income ? `${formatPrice(income)} a month (from your profile)` : 'Add your monthly income in Planner → Income first.'} onClose={onClose} />
-      <div className="col" style={{ gap: 14 }}>
+      <div className="col" style={{ gap: 12 }}>
         <div className="field"><label>Comes to</label>
           {accounts.length ? <div className="chips">{accounts.map((m) => <button key={m.id} className={`chip${acc === m.id ? ' on' : ''}`} onClick={() => setAcc(m.id)}>{m.name}</button>)}</div>
             : <div className="dim small">Add a bank account first.</div>}

@@ -104,19 +104,19 @@ export function PeoplePage({ onBack, open: openPage }: { onBack: () => void; ope
       <p className="muted small">Link payments to people. Contacts stay on this phone.</p>
       <button className="btn block" onClick={() => setPicking(true)}><Icon name="plus" size={18} />Add a person</button>
       {isNativeApp() && (
-        <button className="btn block secondary" style={{ marginTop: 10 }} disabled={importing} onClick={async () => {
+        <button className="btn block secondary" style={{ marginTop: 12 }} disabled={importing} onClick={async () => {
           setImporting(true)
           try { const r = await importAllContacts(); toast(r.added ? `${r.added} contact${r.added === 1 ? '' : 's'} imported` : 'Nothing new to import', 'A payment to a mobile number or its UPI id now shows the contact’s name.') }
           catch (e) { toast('Could not read contacts', (e as Error)?.message ?? '') } finally { setImporting(false) }
         }}><Icon name="users" size={18} />{importing ? 'Importing…' : 'Import all contacts'}</button>
       )}
-      {toLink > 0 && <button className="btn block secondary" style={{ marginTop: 10 }} onClick={() => setReviewing(true)}><Icon name="check" size={18} />Review {toLink} payee{toLink === 1 ? '' : 's'} to link</button>}
+      {toLink > 0 && <button className="btn block secondary" style={{ marginTop: 12 }} onClick={() => setReviewing(true)}><Icon name="check" size={18} />Review {toLink} payee{toLink === 1 ? '' : 's'} to link</button>}
       <div className="card" style={{ marginTop: 12 }}>
         <div className="list-row"><div className="grow"><div>Link automatically when sure</div><div className="dim small">Only when a payee name fits exactly one saved person. Otherwise you are asked.</div></div><Toggle on={autoLink} onChange={setAutoLink} label="Link automatically when sure" /></div>
       </div>
       {family.length > 0 && <><div className="section-label">Family</div><div className="card">{family.map(row)}</div></>}
       <div className="section-label">People</div>
-      {people.length > 8 && <input className="input" style={{ marginBottom: 10 }} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search your contacts by name or number" aria-label="Search contacts" />}
+      {people.length > 8 && <input className="input" style={{ marginBottom: 12 }} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search your contacts by name or number" aria-label="Search contacts" />}
       <div className="card">{others.length ? others.slice(0, 200).map(row) : <div className="empty small">{searching ? 'No one matches.' : 'No one yet. Add a person here, import your contacts, or link one from any transaction.'}</div>}</div>
       {!searching && hidden > 0 && <p className="dim tiny" style={{ marginTop: 8, lineHeight: 1.5 }}>{hidden} imported contact{hidden === 1 ? ' is' : 's are'} kept to name payments. They show here once you pay or receive from them, or when you search.</p>}
 
@@ -171,7 +171,7 @@ function PersonSheet({ person, txns, loans, splits, onClose }: { person: Person;
         ))}
       </div>
       {strays.length > 0 && (
-        <div className="card" style={{ marginTop: 10 }}>
+        <div className="card" style={{ marginTop: 12 }}>
           {strays.map((l) => (
             <div key={l.id} className="list-row">
               <div className="grow"><div>{l.direction === 'LENT' ? `Lent to “${l.person}”` : `Borrowed from “${l.person}”`}</div><div className="dim small">{formatPrice(outstanding(l), { round: true })} · not linked to anyone</div></div>
@@ -180,7 +180,7 @@ function PersonSheet({ person, txns, loans, splits, onClose }: { person: Person;
           ))}
         </div>
       )}
-      <form className="col" style={{ gap: 8, marginTop: 10 }} onSubmit={(e) => {
+      <form className="col" style={{ gap: 8, marginTop: 12 }} onSubmit={(e) => {
         e.preventDefault()
         const amount = parseFloat(loanAmt)
         if (!(amount > 0)) return
@@ -225,14 +225,14 @@ function PersonSheet({ person, txns, loans, splits, onClose }: { person: Person;
       </div>
       <div className="section-label">Also known as</div>
       <p className="dim small" style={{ marginTop: 0 }}>Other names their payments show up under: a nickname, or how a bank or UPI app writes them.</p>
-      {person.aliases.length > 0 && <div className="chips" style={{ marginBottom: 10, flexWrap: 'wrap' }}>{person.aliases.map((a) => (
+      {person.aliases.length > 0 && <div className="chips" style={{ marginBottom: 12, flexWrap: 'wrap' }}>{person.aliases.map((a) => (
         <button key={a} className="chip" onClick={() => updatePerson(person.id, { aliases: person.aliases.filter((x) => x !== a) })}>{a}<Icon name="close" size={12} /></button>
       ))}</div>}
       <form className="row" style={{ gap: 8 }} onSubmit={(e) => { e.preventDefault(); if (draft.trim()) add(draft) }}>
         <input className="input grow" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Payee name, e.g. Ro, ROHAN M" aria-label="Add a payee name" />
         <button className="btn sm" disabled={!draft.trim()}>Add</button>
       </form>
-      {unlinked.length > 0 && <div className="chips" style={{ marginTop: 10, flexWrap: 'wrap' }}>{unlinked.map((e) => <button key={e.name} className="chip" onClick={() => add(e.name)}>+ {e.name}</button>)}</div>}
+      {unlinked.length > 0 && <div className="chips" style={{ marginTop: 12, flexWrap: 'wrap' }}>{unlinked.map((e) => <button key={e.name} className="chip" onClick={() => add(e.name)}>+ {e.name}</button>)}</div>}
       <div className="section-label">Recent</div>
       <div className="card">
         {s.list.length === 0 ? <div className="empty small">Nothing linked yet. Open a payment and tap Contact.</div> : s.list.slice(0, 8).map((t) => (

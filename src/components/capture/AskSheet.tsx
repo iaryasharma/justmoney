@@ -8,6 +8,7 @@ import { useStored, KEYS } from '../../lib/core/storage'
 
 const SUGGESTIONS = [
   'How much did I spend this month?',
+  'How can I spend less next month?',
   'How much did I send Mom this year?',
   'Food spend last month',
   'Can I afford ₹30,000 this month?',
@@ -22,7 +23,7 @@ interface Msg { role: 'user' | 'bot'; text: string; source?: Answer['source'] }
 
 const FOLLOW_UPS = [
   'How much did I spend last month?', 'Biggest expenses this month', 'Who owes me money?', 'What is my bank balance?',
-  'Can I afford ₹10,000 this month?', 'How much did I spend this year?', 'Food spend this month', 'Compare this month with last month',
+  'Can I afford ₹10,000 this month?', 'How much did I spend this year?', 'Food spend this month', 'Compare this month with last month', 'What will I spend next month?', 'Where can I save the most?',
 ]
 /** Up to three next questions that haven't been asked yet in this chat. */
 const followUps = (asked: string[]) => FOLLOW_UPS.filter((q) => !asked.some((a) => a.toLowerCase() === q.toLowerCase())).slice(0, 3)
@@ -44,7 +45,7 @@ export default function AskSheet({ open, onClose }: { open: boolean; onClose: ()
     setMsgs((m) => [...m, { role: 'user', text: t }])
     setBusy(true)
     try {
-      const a = await ask(t)
+      const a = await ask(t, msgs)
       setMsgs((m) => [...m, { role: 'bot', text: a.text, source: a.source }])
     } finally {
       setBusy(false)
@@ -72,7 +73,7 @@ export default function AskSheet({ open, onClose }: { open: boolean; onClose: ()
         {msgs.map((m, i) => (
           <div key={i} style={{ alignSelf: m.role === 'user' ? 'flex-end' : 'flex-start', maxWidth: '86%' }}>
             <div style={{
-              padding: '10px 14px', borderRadius: 18, lineHeight: 1.45, fontSize: 15,
+              padding: '10px 14px', borderRadius: 18, lineHeight: 1.45, whiteSpace: 'pre-line', fontSize: 15,
               background: m.role === 'user' ? 'var(--blue)' : 'var(--card)', color: m.role === 'user' ? '#fff' : 'var(--text)',
               border: m.role === 'user' ? 'none' : '1px solid var(--card-border)',
               borderBottomRightRadius: m.role === 'user' ? 6 : 18, borderBottomLeftRadius: m.role === 'bot' ? 6 : 18,

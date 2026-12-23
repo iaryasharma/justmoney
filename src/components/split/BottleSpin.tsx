@@ -73,7 +73,7 @@ export default function BottleSpin({ open, onClose, names }: { open: boolean; on
       <div className="row wrap" style={{ gap: 8 }}>
         {everyone.map((name) => <button key={name} className={`chip${table.includes(name) ? ' on' : ''}`} onClick={() => toggle(name)}>{name}</button>)}
       </div>
-      <div className="row" style={{ gap: 8, marginTop: 10 }}>
+      <div className="row" style={{ gap: 8, marginTop: 12 }}>
         <input className="input grow" placeholder="Add a name" value={extra} maxLength={24} onChange={(e) => setExtra(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') add() }} />
         <button className="btn sm secondary" disabled={!extra.trim()} onClick={add}>Add</button>
       </div>

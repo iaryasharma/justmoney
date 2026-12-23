@@ -63,7 +63,7 @@ export default function LoansPage({ onBack }: { onBack: () => void }) {
   return (
     <div className="page">
       <PageHeader title="Loans & IOUs" onBack={onBack} />
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
         <div className="card pad"><div className="label">Owed to you</div><div className="h2 num" style={{ color: 'var(--credit)' }}>{formatPrice(owedToYou, { round: true })}</div></div>
         <div className="card pad"><div className="label">You owe</div><div className="h2 num" style={{ color: youOwe ? 'var(--up)' : undefined }}>{formatPrice(youOwe, { round: true })}</div></div>
       </div>
@@ -71,17 +71,17 @@ export default function LoansPage({ onBack }: { onBack: () => void }) {
         <button className="btn sm grow" onClick={() => setAdding('LENT')}><Icon name="up" size={16} /> I lent money</button>
         <button className="btn sm secondary grow" onClick={() => setAdding('BORROWED')}><Icon name="down" size={16} /> I borrowed</button>
       </div>
-      <div className="col" style={{ marginTop: 14 }}>
+      <div className="col" style={{ marginTop: 12 }}>
         {open.length === 0 && <div className="empty"><b>No open loans</b>Track money you lend to friends or family, or borrow — with reminders on the due date.</div>}
         {open.sort((a, b) => (a.dueDate ?? Infinity) - (b.dueDate ?? Infinity)).map(LoanCard)}
       </div>
       {settled.length > 0 && (
         <>
-          <button className="link small" style={{ marginTop: 14 }} onClick={() => setShowSettled(!showSettled)}>{showSettled ? 'Hide' : 'Show'} settled ({settled.length})</button>
-          {showSettled && <div className="col" style={{ marginTop: 10 }}>{settled.map(LoanCard)}</div>}
+          <button className="link small" style={{ marginTop: 12 }} onClick={() => setShowSettled(!showSettled)}>{showSettled ? 'Hide' : 'Show'} settled ({settled.length})</button>
+          {showSettled && <div className="col" style={{ marginTop: 12 }}>{settled.map(LoanCard)}</div>}
         </>
       )}
-      <p className="dim tiny" style={{ marginTop: 14, lineHeight: 1.5 }}>Not counted as spending or income.</p>
+      <p className="dim tiny" style={{ marginTop: 12, lineHeight: 1.5 }}>Not counted as spending or income.</p>
 
       <NewLoanSheet direction={adding} onClose={() => setAdding(null)} accounts={accounts} family={family} />
       <RepaySheet loan={repaying} onClose={() => setRepaying(null)} accounts={accounts} />

@@ -93,7 +93,7 @@ export default function Planner({ page, setPage }: { page: PlannerPage | null; s
 function ShareCardPage({ onBack, year = false }: { onBack: () => void; year?: boolean }) {
   const [isYear, setIsYear] = useState(year)
   const toggle = (
-    <div className="segmented" style={{ marginBottom: 14 }}>
+    <div className="segmented" style={{ marginBottom: 12 }}>
       <button className={!isYear ? 'on' : ''} onClick={() => setIsYear(false)}>Month</button>
       <button className={isYear ? 'on' : ''} onClick={() => setIsYear(true)}>Year</button>
     </div>
@@ -173,7 +173,7 @@ function PlannerHome({ open }: { open: (p: PlannerPage) => void }) {
   return (
     <div className="page glow-page">
       <h1 className="screen-title">Planner</h1>
-      <div className="row" style={{ position: 'relative', marginTop: 12 }}>
+      <div className="row" style={{ position: 'relative', marginTop: 16 }}>
         <span className="muted" style={{ position: 'absolute', left: 16, display: 'flex' }}><Icon name="search" size={18} /></span>
         <input className="input search-box" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search tools" aria-label="Search planner tools" />
       </div>
@@ -244,11 +244,11 @@ function EmiPage({ onBack }: { onBack: () => void }) {
   return (
     <div className="page">
       <PageHeader title="EMI tracker" onBack={onBack} right={<button className="btn sm" onClick={() => setOpen(true)}><Icon name="plus" size={16} /> Add</button>} />
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
         <div className="card pad"><div className="label">Monthly</div><div className="h2 num">{formatPrice(active.reduce((a, e) => a + e.monthlyAmount, 0), { round: true })}</div></div>
         <div className="card pad"><div className="label">Left to pay</div><div className="h2 num">{formatPrice(remaining, { round: true })}</div></div>
       </div>
-      <div className="col" style={{ marginTop: 16 }}>
+      <div className="col" style={{ marginTop: 12 }}>
         {emis.length === 0 && <div className="empty"><b>No EMIs yet</b>Track phone, laptop or loan EMIs and get a nudge on each due day.</div>}
         {emis.map((e) => {
           const paid = Math.min(e.paidCount, e.months)
@@ -286,7 +286,7 @@ function EmiSheet({ open, onClose, onSave }: { open: boolean; onClose: () => voi
   return (
     <Sheet open={open} onClose={onClose}>
       <SheetHeader title={<>Add an EMI</>} onClose={onClose} />
-      <form className="col" onSubmit={(e) => {
+      <form className="col" style={{ gap: 12 }} onSubmit={(e) => {
         e.preventDefault()
         if (!name.trim() || !(t > 0) || !(m > 0)) return
         onSave({ id: uid(), name: name.trim(), totalAmount: t, months: Math.round(m), monthlyAmount: Math.round((t / m) * 100) / 100, dueDay: Math.min(28, Math.max(1, Number(due) || 1)), paidCount: 0, createdAt: Date.now(), reminderEnabled: true })
@@ -331,7 +331,7 @@ function CreditCardPage({ onBack }: { onBack: () => void }) {
         <div className="dim tiny">All your cards added together. Using under 30% of it is a healthy range for your credit score.</div>
       </div>
       {limit > 0 && (
-        <div className="card pad col" style={{ marginTop: 16, gap: 12 }}>
+        <div className="card pad col" style={{ marginTop: 12, gap: 12 }}>
           <div className="label">This month</div>
           <div className="row between"><span className="big-amount" style={{ fontSize: 36 }}>{pct}%</span><span className="muted">{formatPrice(spend, { round: true })} of {formatPrice(limit, { round: true })}</span></div>
           <div className="bar" style={{ height: 12 }}>
@@ -343,7 +343,7 @@ function CreditCardPage({ onBack }: { onBack: () => void }) {
           </div>
         </div>
       )}
-      <div className="card pad col" style={{ marginTop: 16, gap: 12 }}>
+      <div className="card pad col" style={{ marginTop: 12, gap: 12 }}>
         <div><b>Billing cycle</b><div className="dim small">Get a reminder 2 days before your payment is due.</div></div>
         <div className="row" style={{ gap: 10 }}>
           <div className="field grow"><label>Statement day</label><input className="input num" inputMode="numeric" value={cycle?.statementDay || ''} onChange={(e) => { const v = Math.min(31, Number(e.target.value.replace(/\D/g, '')) || 0); setCycle({ statementDay: v, dueDay: cycle?.dueDay ?? 0 }) }} placeholder="e.g. 12" /></div>
@@ -372,7 +372,7 @@ function TaxSaver() {
   const [txns] = useStored<Transaction[]>(KEYS.transactions, [])
   const u = useMemo(() => taxSaverUsage(txns), [txns])
   return (
-    <div className="card pad col" style={{ marginTop: 14, gap: 12 }}>
+    <div className="card pad col" style={{ marginTop: 12, gap: 12 }}>
       <div className="row between"><b>Tax-saving so far</b><span className="dim small">{u.label} · {plural(u.daysLeft, 'day')} to 31 Mar</span></div>
       {u.sections.map((s) => (
         <div key={s.key} className="col" style={{ gap: 5 }}>
@@ -402,7 +402,7 @@ function TaxPage({ onBack }: { onBack: () => void }) {
         <div className="field"><label>Annual income</label><input className="input num" aria-label="Annual income" inputMode="numeric" value={gross ? gross.toLocaleString('en-IN') : ''} placeholder="e.g. 9,60,000" onChange={(e) => setGross(Number(e.target.value.replace(/\D/g, '')) || 0)} /></div>
         <div className="field"><label>Deductions (old regime: 80C, 80D, HRA…)</label><input className="input num" aria-label="Deductions" inputMode="numeric" value={ded ? ded.toLocaleString('en-IN') : ''} placeholder="0" onChange={(e) => setDed(Number(e.target.value.replace(/\D/g, '')) || 0)} /></div>
       </div>
-      <div className="row" style={{ marginTop: 16, alignItems: 'stretch' }}><RegimeCol r={c.new} cheaper={c.cheaper} /><RegimeCol r={c.old} cheaper={c.cheaper} /></div>
+      <div className="row" style={{ marginTop: 12, alignItems: 'stretch' }}><RegimeCol r={c.new} cheaper={c.cheaper} /><RegimeCol r={c.old} cheaper={c.cheaper} /></div>
       <TaxSaver />
       <div className="card pad" style={{ marginTop: 12 }}>
         {c.cheaper === 'tie' ? 'Both regimes cost the same here.' : <><b>{c.cheaper === 'new' ? 'New' : 'Old'} regime saves {inr(c.saving)}</b>{c.cheaper === 'old' ? ' — your deductions are large enough to beat the new regime.' : ' — your deductions aren’t large enough to beat the wider new-regime slabs.'}</>}
@@ -411,7 +411,7 @@ function TaxPage({ onBack }: { onBack: () => void }) {
       <div className="card">{WAYS_TO_SAVE.map((w) => (
         <div key={w.section} className="list-row"><div className="grow"><div style={{ fontWeight: 600 }}>{w.section}</div><div className="dim small">{w.what}</div></div><div className="small muted" style={{ textAlign: 'right', maxWidth: 140 }}>{w.limit}</div></div>
       ))}</div>
-      <p className="dim tiny" style={{ marginTop: 14, lineHeight: 1.5 }}>Estimate for {TAX_YEAR_LONG} using published slabs, the standard deduction, and the 87A rebate. Surcharge and special-rate income aren’t modelled. Not tax advice.</p>
+      <p className="dim tiny" style={{ marginTop: 12, lineHeight: 1.5 }}>Estimate for {TAX_YEAR_LONG} using published slabs, the standard deduction, and the 87A rebate. Surcharge and special-rate income aren’t modelled. Not tax advice.</p>
     </div>
   )
 }
@@ -491,7 +491,7 @@ function SubscriptionsPage({ onBack }: { onBack: () => void }) {
           ))}
         </div>
       )}
-      <div className="row" style={{ marginTop: 14 }}><span className="muted small grow">Remind me before</span>
+      <div className="row" style={{ marginTop: 12 }}><span className="muted small grow">Remind me before</span>
         <div className="row" style={{ gap: 6 }}>{[1, 2, 3, 5].map((d) => <button key={d} className={`chip${prefs.leadDays === d ? ' on' : ''}`} style={{ height: 30 }} onClick={() => setPrefs({ ...prefs, leadDays: d })}>{d}d</button>)}</div>
       </div>
       {!list.length && <div className="empty"><b>Nothing here yet</b>Streaming and app subscriptions (Netflix, Spotify, Hotstar and the like) and your rent show up here once they are charged on a regular cycle. Groceries, food and shopping are left out.</div>}
@@ -567,7 +567,7 @@ function FdPage({ onBack }: { onBack: () => void }) {
       <div className="segmented"><button className={mode === 'FD' ? 'on' : ''} onClick={() => { setMode('FD'); setAmount(100000) }}>Fixed deposit</button><button className={mode === 'RD' ? 'on' : ''} onClick={() => { setMode('RD'); setAmount(5000) }}>Recurring deposit</button></div>
 
       {/* the answer stays on top, so it is in view while a slider moves */}
-      <div className="card calc-hero" style={{ marginTop: 16 }} aria-live="polite">
+      <div className="card calc-hero" style={{ marginTop: 12 }} aria-live="polite">
         <span className="muted small">You get at maturity</span>
         <span className="big num">{formatRound(maturity)}</span>
         <div className="calc-bar" aria-hidden="true"><i className="inv" style={{ flexGrow: invested }} /><i className="int" style={{ flexGrow: Math.max(gain, 0) }} /></div>
@@ -612,7 +612,7 @@ function RemindersPage({ onBack }: { onBack: () => void }) {
         </button>
       )}
       <button className="btn block secondary" onClick={() => setEditing('new')}><Icon name="plus" size={18} /> ADD NEW REMINDER</button>
-      <div className="card" style={{ marginTop: 14 }}>
+      <div className="card" style={{ marginTop: 12 }}>
         {list.length === 0 ? <div className="empty">No reminders yet</div> : list.map((r) => (
           <div key={r.id} className="list-row">
             <button className="grow" style={{ textAlign: 'left' }} onClick={() => setEditing(r)}><div>{r.title}</div><div className="dim small">{reminderSubtitle(r)}</div></button>
@@ -647,7 +647,7 @@ function ReminderSheet({ value, onClose, onSave }: { value: PaymentReminder | 'n
   return (
     <Sheet open={!!value} onClose={onClose}>
       <SheetHeader title={init ? 'Edit Reminder' : 'Add Reminder'} onClose={onClose} />
-      <form className="col" style={{ gap: 14 }} onSubmit={(e) => {
+      <form className="col" style={{ gap: 12 }} onSubmit={(e) => {
         e.preventDefault()
         if (!title.trim()) return
         onSave({ id: init?.id ?? uid(), title: title.trim(), type, time, dayOfWeek: type === 'WEEKLY' ? dow : undefined, dayOfMonth: type === 'MONTHLY' ? dom : undefined, enabled: init?.enabled ?? true, createdAt: init?.createdAt ?? Date.now() })

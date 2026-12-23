@@ -157,12 +157,12 @@ function DaySheet({ day, days, avg, ym, onClose, onGo }: { day: DayInfo | null; 
       <div className="sc-mini" aria-hidden="true">
         {around.map((d) => <span key={d.day} className={d.day === day.day ? 'on' : ''}><i style={{ height: `${Math.max(6, (d.total / top) * 100)}%` }} /><small>{d.day}</small></span>)}
       </div>
-      <div className="card pad col" style={{ gap: 4, alignItems: 'center', marginTop: 10 }}>
+      <div className="card pad col" style={{ gap: 4, alignItems: 'center', marginTop: 12 }}>
         <span className="label">Total spent</span>
         <b className="num sc-big" key={day.day}><CountUp value={day.total} format={formatRound} /></b>
         <span className="dim small">{day.count} transaction{day.count === 1 ? '' : 's'}</span>
       </div>
-      <div className="card" style={{ marginTop: 10 }}>
+      <div className="card" style={{ marginTop: 12 }}>
         {day.tx.length === 0 && <div className="empty small">Nothing was spent.</div>}
         {day.tx.map((t) => (
           <div key={t.id} className="list-row">
@@ -172,7 +172,7 @@ function DaySheet({ day, days, avg, ym, onClose, onGo }: { day: DayInfo | null; 
           </div>
         ))}
       </div>
-      <div className="card pad row" style={{ gap: 10, marginTop: 10, alignItems: 'flex-start' }}>
+      <div className="card pad row" style={{ gap: 10, marginTop: 12, alignItems: 'flex-start' }}>
         <span className="icon-tile" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}><Icon name="sparkles" size={18} /></span>
         <div><b>Day insight</b><div className="muted small" style={{ marginTop: 3, lineHeight: 1.45 }}>{dayInsight(day, avg)}</div></div>
       </div>

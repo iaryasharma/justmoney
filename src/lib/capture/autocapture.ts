@@ -8,6 +8,7 @@ import { endsMandate, isAutopaySetup, recordAutoPay } from '../plan/autopay'
 import { read, write, KEYS } from '../core/storage'
 import { addTransaction, isBlockEvent, isPromoOrFuture, updateTransaction } from '../core/data'
 import { localParseTransaction } from './ai'
+import { isMailApp, parseBankEmail } from './email'
 import { looksLikeBankSms, parseBankSms, refOf } from './sms'
 import { bankFromSender, detectUpiApp, enrichFromText } from '../accounts/accounts'
 import { guessIncomeCategory } from '../core/money'
@@ -82,7 +83,14 @@ export function parsePaymentScreen(n: Pick<CapturedNotification, 'pkg' | 'text' 
 
 export function parsePaymentNotification(n: Pick<CapturedNotification, 'pkg' | 'title' | 'text' | 'ts'>): NewTransaction | null {
   if (n.pkg.startsWith('screen:')) return parsePaymentScreen(n)
-  const all = `${n.title ?? ''}\n${n.text}`.trim()
+  // "Tap to view" under a payment is a button, not an offer
+  const all = `${n.title ?? ''}\n${n.text}`.replace(/\btap\s+(?:here\s+)?to\s+(?:view|see|check|open)\b[^.\n]*/gi, '').trim()
+  // in a mail app only a bank's own alert counts: a shop's order mail or an invoice is not proof that money moved
+  if (isMailApp(n.pkg)) {
+    const tx = parseBankEmail(all)
+    // the mail arrives with the payment, so its own time is as good as the SMS's; one read on a later day keeps its date
+    return tx && { ...tx, ...(tx.timestamp === undefined || sameDay(tx.timestamp, n.ts) ? { timestamp: n.ts, timeUnknown: undefined } : {}), autoCaptured: true }
+  }
   // TRAI marks every sender with what it sends: "-P" is promotional ("VM-PILGRM-P"), never a transaction
   if (/^sms:.*-P$/i.test(n.pkg) || /^[A-Z0-9]{2}-[A-Z0-9&]{3,9}-P$/i.test((n.title ?? '').trim())) return null
   if (isBlockEvent(all)) return null // IPO / mandate block or unblock
@@ -180,7 +188,7 @@ ${item.text}`, item.ts, { fromNotification: true }); log.unshift({ at: item.ts, 
     log.unshift(entry)
     if (!tx?.timestamp) continue
     entry.what = `${formatPrice(tx.paymentAmount)} ${tx.paymentType === 'CREDIT' ? 'received' : 'paid'}${isUnnamed(tx) ? '' : (tx.paymentType === 'CREDIT' ? ' from ' : ' to ') + tx.paymentReceiver}`
-    const kind: 'screen' | 'bank' = item.pkg.startsWith('screen:') ? 'screen' : 'bank'
+    const kind: SeenKind = item.pkg.startsWith('screen:') ? 'screen' : isMailApp(item.pkg) ? 'email' : 'bank'
     tx.seenIn = [kind]
     const existing = mergeIntoExisting(tx as NewTransaction & { timestamp: number }, kind)
     if (existing) { merged++; entry.outcome = 'matched'; continue }

@@ -28,10 +28,20 @@ export const ACCENTS: Record<string, { label: string; c: string; deep: string }>
   plum: { label: 'Plum', c: '#a855a8', deep: '#6b216b' },
 }
 
+const GREY = ['plain', 'slate'] // too close to the grey of an unselected tab: these mark the selected one in the text colour
+
+/** What to write on top of an accent: white, or near-black on the bright ones where white cannot be read. */
+export function onAccent(c: string): string {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+  return 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05) < 3 ? '#111111' : '#ffffff'
+}
+
 export function applyAccent(id: string | null = read<string>(KEYS.accent, 'purple')) {
   const a = ACCENTS[id ?? 'purple'] ?? ACCENTS.purple
   const s = document.documentElement.style
   for (const v of ['--accent', '--accent-deep', '--accent-soft']) s.removeProperty(v) // older versions set these directly
+  s.setProperty('--on-accent', onAccent(a.c))
+  if (GREY.includes(id ?? '')) s.setProperty('--user-accent-ink', 'var(--text)'); else s.removeProperty('--user-accent-ink')
   if (!id || id === 'purple') { s.removeProperty('--user-accent'); s.removeProperty('--user-accent-deep'); s.removeProperty('--user-accent-soft'); return } // the stylesheet's own purple (per theme)
   s.setProperty('--user-accent', a.c); s.setProperty('--user-accent-deep', a.deep); s.setProperty('--user-accent-soft', `${a.c}29`)
   // --accent-glow and --home-glow are built from these in the stylesheet, so they follow automatically

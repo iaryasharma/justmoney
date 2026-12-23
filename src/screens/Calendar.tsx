@@ -103,7 +103,7 @@ export default function CalendarPage({ onBack }: { onBack: () => void }) {
 
       {proj && proj.tracked && <WhatIf all={all} year={ym.y} month={ym.m} end={proj.end} />}
 
-      <div className="row between" style={{ margin: '16px 0 10px' }}>
+      <div className="row between" style={{ margin: '24px 0 8px' }}>
         <button className="icon-btn" onClick={() => go(-1)} aria-label="Previous month"><Icon name="back" size={18} /></button>
         <b>{monthShort(ym.m)} {ym.y}</b>
         <button className="icon-btn" onClick={() => go(1)} aria-label="Next month"><Icon name="chevron" size={18} /></button>

@@ -64,7 +64,7 @@ export function SelectField({ title, value, options, recent = [], onChange, none
       {createPortal(<Sheet nested open={open} onClose={close}>
         <SheetHeader title={title} onClose={close} />
         {searchable && (
-          <div className="row" style={{ position: 'relative', marginBottom: 10 }}>
+          <div className="row" style={{ position: 'relative', marginBottom: 12 }}>
             <span className="muted" style={{ position: 'absolute', left: 14, display: 'flex' }}><Icon name="search" size={18} /></span>
             <input
               className="input search-box" autoFocus={window.matchMedia('(pointer: fine)').matches} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" aria-label={`Search ${title}`}

@@ -26,6 +26,11 @@ describe('a shared Paytm receipt completes the bank entry instead of adding a wr
     expect(matchShared({ paymentAmount: 1330, paymentType: 'DEBIT', paymentReceiver: 'Jio', paymentCategory: 'Others', timestamp: at(11, 42) })).toBeNull()
   })
 
+  it('a ₹274 receipt does not name a ₹74 payment from hours earlier', () => {
+    processCaptured([{ id: 1, pkg: 'sms:JX-UCOBNK-T', title: 'x', text: 'A/c XX6469 Debited with Rs.74.00 on 12-11-2026 by UCO-UPI.Avl Bal Rs.15030.66.', ts: at(9, 40) }])
+    expect(matchShared({ paymentAmount: 274, paymentType: 'DEBIT', paymentReceiver: 'Blinkit', paymentCategory: 'Grocery', timestamp: at(11, 42) })).toBeNull()
+  })
+
   it('a real Paytm receipt the phone reads as "7329" is ₹329, from the amount in words', () => {
     expect(parseScreenshot(paytmMyJio).tx).toMatchObject({ paymentAmount: 329, paymentReceiver: 'Myjio', paymentApp: 'Paytm', ref: '318863813787' })
   })

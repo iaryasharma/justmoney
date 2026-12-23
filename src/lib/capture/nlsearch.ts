@@ -2,6 +2,8 @@
 // It works on the device, with no AI: dates, amounts, a category and expense/income are picked out of the words,
 // and whatever is left is searched as plain text.
 
+import { expandAmount } from '../core/format'
+
 export interface SearchIntent {
   /** What is left to search for as text. */
   text: string
@@ -32,12 +34,6 @@ const CATEGORY_WORDS: Record<string, string[]> = {
   Rent: ['rent'],
 }
 
-const amountOf = (s: string): number => {
-  const m = s.replace(/[,₹]|rs\.?|inr/gi, '').trim().match(/^(\d+(?:\.\d+)?)\s*(k|l|lakh|lakhs|cr)?$/i)
-  if (!m) return NaN
-  const mult = !m[2] ? 1 : /^k$/i.test(m[2]) ? 1000 : /^cr$/i.test(m[2]) ? 10000000 : 100000
-  return Number(m[1]) * mult
-}
 const AMT = String.raw`(?:₹|rs\.?\s*|inr\s*)?\d[\d,]*(?:\.\d+)?\s*(?:k|lakhs?|l|cr)?`
 
 export function parseSearch(query: string, categories: string[] = [], now: Date = new Date()): SearchIntent {
@@ -48,9 +44,9 @@ export function parseSearch(query: string, categories: string[] = [], now: Date 
   const range = (a: Date, b: Date, label: string) => { out.from = iso(a); out.to = iso(b); out.labels.push(label) }
 
   // amounts
-  take(new RegExp(String.raw` between (${AMT}) (?:and|to|-) (${AMT}) `), (m) => { const a = amountOf(m[1]), b = amountOf(m[2]); if (a >= 0 && b >= 0) { out.min = Math.min(a, b); out.max = Math.max(a, b); out.labels.push(`${rupee(out.min)} – ${rupee(out.max)}`) } })
-  take(new RegExp(String.raw` (?:over|above|more than|greater than|bigger than|at least|>=?|exceeding|min(?:imum)?) (${AMT}) `), (m) => { const a = amountOf(m[1]); if (a >= 0) { out.min = a; out.labels.push(`Over ${rupee(a)}`) } })
-  take(new RegExp(String.raw` (?:under|below|less than|lower than|cheaper than|at most|<=?|max(?:imum)?|within) (${AMT}) `), (m) => { const a = amountOf(m[1]); if (a >= 0) { out.max = a; out.labels.push(`Under ${rupee(a)}`) } })
+  take(new RegExp(String.raw` between (${AMT}) (?:and|to|-) (${AMT}) `), (m) => { const a = expandAmount(m[1]), b = expandAmount(m[2]); if (a >= 0 && b >= 0) { out.min = Math.min(a, b); out.max = Math.max(a, b); out.labels.push(`${rupee(out.min)} – ${rupee(out.max)}`) } })
+  take(new RegExp(String.raw` (?:over|above|more than|greater than|bigger than|at least|>=?|exceeding|min(?:imum)?) (${AMT}) `), (m) => { const a = expandAmount(m[1]); if (a >= 0) { out.min = a; out.labels.push(`Over ${rupee(a)}`) } })
+  take(new RegExp(String.raw` (?:under|below|less than|lower than|cheaper than|at most|<=?|max(?:imum)?|within) (${AMT}) `), (m) => { const a = expandAmount(m[1]); if (a >= 0) { out.max = a; out.labels.push(`Under ${rupee(a)}`) } })
 
   // dates
   const y = now.getFullYear(), mo = now.getMonth()

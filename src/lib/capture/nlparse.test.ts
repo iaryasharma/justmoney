@@ -1,3 +1,4 @@
+import { expandAmount } from '../core/format'
 import { describe, it, expect, beforeEach } from 'vitest'
 import { write, KEYS } from '../core/storage'
 import { localParseTransaction } from './ai'
@@ -14,6 +15,13 @@ beforeEach(() => {
 })
 
 describe('amount', () => {
+  it('reads short forms of big amounts', () => {
+    const cases: [string, number][] = [['10k rent', 10000], ['1k', 1000], ['100K car', 100000], ['1.5k shoes', 1500], ['1.255k shoes', 1255], ['shoes 10 k', 10000], ['5 thousand rent', 5000], ['2.5 thousand fees', 2500], ['2 hundred tea', 200], ['10 hazar rent', 10000], ['1.5L car', 150000], ['2.3 lakh car', 230000], ['2l milk 120', 120], ['2 cr house', 20000000]]
+    for (const [text, value] of cases) expect(pickAmount(text)?.value, text).toBe(value)
+    for (const [text, value] of [['10k', 10000], ['1.5K', 1500], ['2.3l', 230000], ['1cr', 10000000], ['2 crores', 20000000], ['Rs. 500', 500], ['500 rs', 500], ['₹1.5 lakhs', 150000], ['2,500', 2500]] as const) expect(expandAmount(text), text).toBe(value)
+    expect(expandAmount('k')).toBeNaN()
+  })
+
   it('reads digits, k, lakh and words', () => {
     expect(pickAmount('paid 450 to swiggy')?.value).toBe(450)
     expect(pickAmount('rent 4.5k')?.value).toBe(4500)

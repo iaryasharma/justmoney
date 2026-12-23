@@ -52,7 +52,7 @@ export default function Trends({ all, endYear, endMonth, salary }: { all: Transa
 
   return (
     <>
-      <div className="row between" style={{ margin: '26px 4px 10px' }}>
+      <div className="row between" style={{ margin: '24px 4px 8px' }}>
         <div className="section-label" style={{ margin: 0 }}>Trends</div>
         <div className="row" style={{ gap: 6 }}>
           {([6, 12] as const).map((n) => <button key={n} className={`chip${range === n ? ' on' : ''}`} style={{ height: 28, padding: '0 10px', fontSize: 12 }} onClick={() => setRange(n)}>{n}M</button>)}
@@ -60,12 +60,12 @@ export default function Trends({ all, endYear, endMonth, salary }: { all: Transa
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
         <div className="card pad"><div className="label">Avg monthly spend</div><div className="num" style={{ fontSize: 20, fontWeight: 600, marginTop: 4 }}><CountUp value={avgSpend} format={(v) => formatPrice(v, { round: true })} /></div></div>
         <div className="card pad"><div className="label">Avg savings rate</div><div className="num" style={{ fontSize: 20, fontWeight: 600, marginTop: 4 }}>{avgRate === null ? '—' : <><CountUp value={avgRate} />%</>}</div></div>
       </div>
 
-      <div className="card pad" style={{ marginTop: 10 }}>
+      <div className="card pad" style={{ marginTop: 12 }}>
         <div className="row small" style={{ gap: 14, marginBottom: 8 }}>
           <span className="row" style={{ gap: 6 }}><i style={{ width: 10, height: 10, borderRadius: 2, background: 'var(--series-1)' }} />Spent</span>
           <span className="row" style={{ gap: 6 }}><i style={{ width: 10, height: 10, borderRadius: 2, background: 'var(--series-2)' }} />Income</span>
@@ -88,7 +88,7 @@ export default function Trends({ all, endYear, endMonth, salary }: { all: Transa
       </div>
 
       {cats.length > 0 && (
-        <div className="card pad" style={{ marginTop: 10 }}>
+        <div className="card pad" style={{ marginTop: 12 }}>
           <div className="label" style={{ marginBottom: 8 }}>Category trend</div>
           <div className="chips" style={{ marginBottom: 10 }}>
             {cats.map((c) => <button key={c} className={`chip${(cat ?? cats[0]) === c ? ' on' : ''}`} style={{ height: 30 }} onClick={() => setCat(c)}>{c}</button>)}

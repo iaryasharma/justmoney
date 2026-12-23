@@ -1,5 +1,5 @@
-import { GENERIC_PAYEE } from '../payees/payeeGuess'
-import { completionPatch } from '../capture/samePayment'
+import { GENERIC_PAYEE, standsForAnyone } from '../payees/payeeGuess'
+import { completionPatch, refsDiffer } from '../capture/samePayment'
 import { sameDay } from './format'
 import { settleHoldsWith } from '../accounts/holds'
 import { read, write, uid, KEYS } from './storage'
@@ -87,8 +87,9 @@ export function learnPayeeName(written: string, name: string) {
   const key = payeeNorm(written)
   const clean = name.trim()
   // "Bank debit", "Payment", "Transfer" are what the bank wrote when it gave no name: they stand for anyone, so naming one
-  // payment must never rename every other nameless one (a UCO debit to Zudio became "Amazon" this way)
-  if (!key || !clean || payeeNorm(clean) === key || GENERIC_PAYEE.test(written.trim())) return 0
+  // payment must never rename every other nameless one (a UCO debit to Zudio became "Amazon" this way). The same goes for a payment
+  // app's own name: correcting one "Amazon" to "Blinkit" turned every later Amazon Pay payment into Blinkit
+  if (!key || !clean || payeeNorm(clean) === key || standsForAnyone(written)) return 0
   write(KEYS.payeeNames, { ...read<Record<string, string>>(KEYS.payeeNames, {}), [key]: clean })
   let n = 0
   write(KEYS.transactions, getAll().map((t) => {
@@ -217,7 +218,7 @@ function build(t: NewTransaction): Transaction {
   // official merchants carry their brand's name ("Zepto Marketplace Pr" is Zepto); people and refunds keep what was written
   const written = t.paymentReceiver.trim() || 'Expense'
   // a nameless label is never looked up: a name learned for it before this was fixed would land on unrelated payments
-  const taught = GENERIC_PAYEE.test(written) ? undefined : read<Record<string, string>>(KEYS.payeeNames, {})[payeeNorm(written)]
+  const taught = standsForAnyone(written) ? undefined : read<Record<string, string>>(KEYS.payeeNames, {})[payeeNorm(written)]
   // a name the user gave this UPI id or number before: the bank gave none this time, so use it
   const known = t.payeeId && GENERIC_PAYEE.test(written) ? read<Record<string, string>>(KEYS.numberNames, {})[t.payeeId.toLowerCase()] : undefined
   // a payee written as a mobile number or its UPI id (9876543210@ybl) shows as the contact it belongs to
@@ -329,7 +330,10 @@ export function addTransaction(t: NewTransaction, opts: { allowDuplicate?: boole
 export const BLOCK_EVENT =
   /\b(?:un-?)?block(?:ed|ing)?\b[\s\S]{0,100}\b(?:ipo|mandate|asba|upi|application|bid|funds?|amount)\b|\b(?:ipo|mandate|asba|application|bid|funds?|amount)\b[\s\S]{0,100}\b(?:un-?)?block(?:ed|ing)?\b|\basba\b|\bsbmd\b|\bmandate\s+(?:created|revoked|modified|paused|cancelled)\b|\bamount\s+(?:has\s+been\s+)?(?:reserved|released)\b|\bmandate\b[^.]{0,60}\brevoked\b|\blien\b[\s\S]{0,80}\b(?:marked|created|placed|set|released|removed|vacated|lifted|revoked|ipo|asba|mandate|upi|funds?|amount)\b|\b(?:marked|created|placed|released|removed|vacated|lifted)\b[\s\S]{0,30}\blien\b|\b(?:block|hold)\s+(?:released|removed|reversed)\b/i
 
-export const isBlockEvent = (text?: string | null) => !!text && BLOCK_EVENT.test(text)
+/** Advice printed under ordinary alerts ("Not you? SMS BLOCK UPI to 7308080808", "to block your card, call"): not money being blocked. */
+const HOW_TO_BLOCK = /\b(?:sms|send)\s+["'“]?block\b[^.\n]*|\bto\s+block\s+(?:your\s+|the\s+)?(?:upi|card|debit|credit|account|a\/c)\b[^.\n]*/gi
+
+export const isBlockEvent = (text?: string | null) => !!text && BLOCK_EVENT.test(text.replace(HOW_TO_BLOCK, ' '))
 
 /**
  * A message that talks about money that has not arrived, or tries to sell something: "cashback will be credited within 7 days",
@@ -425,7 +429,8 @@ export function findSameMoney(list: Transaction[], t: Pick<Transaction, 'payment
   return list.find((x) => {
     if (used?.has(x.id)) return false
     const tr = (t as { ref?: string }).ref
-    if (x.ref && tr) return x.ref === tr
+    if (x.ref && x.ref === tr) return true
+    if (refsDiffer(x.ref, tr)) return false
     if (Math.abs(x.paymentAmount - t.paymentAmount) > 0.005 || x.paymentType !== t.paymentType) return false
     if (x.paymentMethodId && t.paymentMethodId && x.paymentMethodId !== t.paymentMethodId) return false
     return x.timeUnknown || t.timeUnknown ? sameDay(x.timestamp, t.timestamp) : Math.abs(x.timestamp - t.timestamp) <= SAME_TIME
@@ -435,8 +440,9 @@ export function findSameMoney(list: Transaction[], t: Pick<Transaction, 'payment
 /**
  * Imports many rows (statements, screenshots). Rows already in the app are skipped,
  * and the saved entry picks up what the import knew that it didn't (account, UPI app).
+ * `matched`: the caller already looked for the same payment by name too, so ₹20 to two people is not taken for one.
  */
-export function addTransactionsBulk(rows: NewTransaction[]) {
+export function addTransactionsBulk(rows: NewTransaction[], opts: { matched?: boolean } = {}) {
   const list = getAll()
   let added = 0
   let skipped = 0
@@ -450,7 +456,7 @@ export function addTransactionsBulk(rows: NewTransaction[]) {
     if (isBlockEvent(`${r.paymentReceiver} ${r.note ?? ''}`)) { blocked++; outcome.push('held'); continue }
     const full = build(r)
     // within one import, two date-only rows of the same amount can be two real payments (two chais)
-    const same = (full.timeUnknown ? undefined : findDuplicate(fresh, full)) ?? findDuplicate(list, full) ?? findSameMoney(list, full, used)
+    const same = (full.timeUnknown ? undefined : findDuplicate(fresh, full)) ?? findDuplicate(list, full) ?? (opts.matched ? undefined : findSameMoney(list, full, used))
     if (same) {
       skipped++
       used.add(same.id)

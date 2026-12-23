@@ -48,7 +48,7 @@ export default function TripsPage({ onBack, open }: { onBack: () => void; open: 
       {trips.length === 0 ? (
         <div className="empty"><b>No trips yet</b>Tag an expense with a #hashtag in its note — or start one with the Trip button.</div>
       ) : (
-        <div className="col" style={{ marginTop: 14 }}>
+        <div className="col" style={{ marginTop: 12 }}>
           {trips.map((t) => {
             const pct = t.budget > 0 ? Math.min(100, Math.round((t.total / t.budget) * 100)) : 0
             const over = t.budget > 0 && t.total > t.budget
@@ -113,7 +113,7 @@ function TripDetail({ trip, budget, onBudget, onClose, onSplit }: {
       <div className="card pad row between"><div><div className="label">Total spent</div><div className="num" style={{ fontSize: 30, fontWeight: 600 }}>{formatPrice(trip.total, { round: true })}</div></div>
         <button className="pill-btn" onClick={() => setEdit((v) => !v)}><Icon name="target" size={15} />{budget ? 'Budget' : 'Set budget'}</button></div>
       {edit && (
-        <form className="row" style={{ marginTop: 10 }} onSubmit={(e) => { e.preventDefault(); onBudget(Number(draft) || 0); setEdit(false) }}>
+        <form className="row" style={{ marginTop: 12 }} onSubmit={(e) => { e.preventDefault(); onBudget(Number(draft) || 0); setEdit(false) }}>
           <input className="input grow num" inputMode="numeric" autoFocus placeholder="Trip budget" value={draft} onChange={(e) => setDraft(e.target.value.replace(/\D/g, ''))} />
           <button className="btn sm">Save</button>
         </form>

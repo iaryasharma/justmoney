@@ -50,10 +50,10 @@ public final class BackupWriter {
 
     /** Keys never written to the public backup file: secrets, caches and per-install state. */
     private static final Set<String> EXCLUDED = new HashSet<>(Arrays.asList(
-            "@PaymentTransactions", "@GeminiApiKey", "@AppLockEnabled", "@FxRates", "@SpendingInsightsCache",
+            "@PaymentTransactions", "@GeminiApiKey", "@GroqApiKey", "@OpenRouterApiKey", "@AppLockEnabled", "@FxRates", "@SpendingInsightsCache",
             "@NotificationsFired", "@AutoBackup", "@InstalledAt", "@DailyTransactionCount",
             "@MigratedFromLocalStorage", "@OnboardingCompleted", "@AppLockBiometric", "@LockFails", "@TwelveDataKey", "@AppHeartbeat",
-            "@SettleSnooze", "@CaptureLog", "@SmsRescanHolds", "@WidgetSnapshot", "@PriceCache", "@AdviceCache", "@ErrorLog", "@BackupExcluded", "@Session", "@LastExport"));
+            "@SettleSnooze", "@CaptureLog", "@SmsRescanHolds", "@WidgetSnapshot", "@PriceCache", "@AdviceCache", "@ErrorLog", "@BackupExcluded", "@Session", "@LastExport", "@SecurityCheck"));
 
     private BackupWriter() {}
 

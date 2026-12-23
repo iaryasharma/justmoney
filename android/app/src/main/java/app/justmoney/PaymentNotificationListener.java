@@ -98,7 +98,8 @@ public class PaymentNotificationListener extends NotificationListenerService {
             if (text == null) return;
             String body = text.toString();
             String all = (title != null ? title + " " : "") + body;
-            if (!looksLikePayment(all)) return;
+            boolean mail = BankEmail.isMailApp(sbn.getPackageName());
+            if (mail ? !BankEmail.namesBank(all) || !looksLikePayment(BankEmail.alertOf(all)) : !looksLikePayment(all)) return;
             final String pkg = sbn.getPackageName(), t = title != null ? title.toString() : "";
             final long at = sbn.getPostTime();
             final Context ctx = getApplicationContext();

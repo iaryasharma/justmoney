@@ -22,7 +22,7 @@ export function RateHint({ current }: { current: number }) {
   const s = useMemo(() => suggestRate(txns, committedCategories(commitments), user?.monthly_income ?? 0, commitments.reduce((a, c) => a + c.amount, 0)), [txns, commitments, user])
   if (!s || s.suggested === current) return null
   return (
-    <div className="card pad row" style={{ gap: 10, marginTop: 10 }}>
+    <div className="card pad row" style={{ gap: 10, marginTop: 12 }}>
       <span className="small grow" style={{ lineHeight: 1.45 }}>Over the last {s.months} month{s.months === 1 ? '' : 's'} you kept about <b>{s.usual}%</b> of what was left after bills. {s.suggested > current ? `Start at ${s.suggested}%: a little more than you manage now, which is easy to keep up.` : `${s.suggested}% is a steadier start than ${current}%.`}</span>
       <button className="chip on" onClick={() => { savePlanSettings({ saveRate: s.suggested }); toast(`Saving ${s.suggested}% first`) }}>Use {s.suggested}%</button>
     </div>
@@ -52,7 +52,7 @@ export function GoalPace({ plan }: { plan: MonthPlan }) {
   const rows = goals.filter((g) => !g.emergency && g.deadline && g.saved < g.target).map((g) => ({ g, p: goalPace(g, shares.get(g.id) ?? 0) })).filter((r) => r.p)
   if (!rows.length) return null
   return (
-    <div className="card pad col" style={{ gap: 10, marginTop: 10 }}>
+    <div className="card pad col" style={{ gap: 10, marginTop: 12 }}>
       {rows.map(({ g, p }) => (
         <div key={g.id}>
           <div className="row between small"><b>{g.name}</b><span className="dim">{new Date(g.deadline!).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}</span></div>
@@ -112,7 +112,7 @@ export function SinkingSection() {
           </div>
           <div className="row" style={{ gap: 8 }}><button className="btn sm grow">Add</button><button type="button" className="btn sm secondary" onClick={() => setAdding(false)}>Cancel</button></div>
         </form>
-      ) : <button className="btn block secondary" style={{ marginTop: 10 }} onClick={() => setAdding(true)}><Icon name="plus" size={18} />Add a yearly cost</button>}
+      ) : <button className="btn block secondary" style={{ marginTop: 12 }} onClick={() => setAdding(true)}><Icon name="plus" size={18} />Add a yearly cost</button>}
     </>
   )
 }

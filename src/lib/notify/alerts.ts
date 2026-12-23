@@ -47,6 +47,9 @@ export function dismissAttention(key: string) {
   write(KEYS.attentionDismissed, [...dismissed(), key].slice(-300))
 }
 
+/** From this day some banks send no SMS for payments below this amount, so a missing one says nothing. */
+const NO_SMS = { from: new Date(2027, 0, 1).getTime(), below: 500 }
+
 /**
  * Entries that came only from a receipt screenshot and that the bank's message never matched, a day later. Likely a payment that failed, was
  * reversed, or was read wrong. Only judged once the bank's messages are clearly being read (some entry in the last 30 days came from the bank).
@@ -55,7 +58,7 @@ export function unconfirmed(all: Transaction[], now = Date.now()): Transaction[]
   if (!all.some((t) => t.seenIn?.includes('bank') && t.timestamp > now - 30 * DAY)) return []
   const skip = dismissed()
   return all
-    .filter((t) => t.seenIn?.includes('screen') && !t.seenIn.includes('bank') && now - t.timestamp > DAY && now - t.timestamp < 45 * DAY && !skip.has(t.id))
+    .filter((t) => t.seenIn?.includes('screen') && !t.seenIn.includes('bank') && !t.seenIn.includes('email') && !(t.timestamp >= NO_SMS.from && t.paymentAmount < NO_SMS.below) && now - t.timestamp > DAY && now - t.timestamp < 45 * DAY && !skip.has(t.id))
     .sort((a, b) => b.timestamp - a.timestamp)
 }
 

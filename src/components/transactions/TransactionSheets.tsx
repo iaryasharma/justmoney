@@ -267,7 +267,7 @@ export function QuickAddSheet({ open, onClose, onManual, initialMode }: {
             onClose()
           }
         } else if (r.failed) toast('Payment not completed', "That screenshot shows a failed or pending payment, so it wasn't recorded.")
-        else if (r.updated) toast('Entry updated', 'The name and reference from the screenshot were added to the payment already saved.')
+        else if (r.updates?.length) { const { tx: u, gained } = r.updates[0]; toast(gained.length ? 'Entry updated' : 'Already saved', `${formatPrice(u.paymentAmount)} · ${u.paymentReceiver}${gained.length ? `. Added: ${gained.join(', ')}` : ''}`) }
         else if (r.skipped) toast('Already saved', 'This transaction is already in your list.')
         else toast('No transactions found in this image', 'Try a clearer screenshot, or enter it manually.')
       } finally {
@@ -388,7 +388,7 @@ export function QuickAddSheet({ open, onClose, onManual, initialMode }: {
               )}
               <button className="btn block" disabled={busy || !text.trim()}>{busy ? 'Adding...' : 'Save'}</button>
             </form>
-            <div className="row" style={{ marginTop: 14, gap: 8 }}>
+            <div className="row" style={{ marginTop: 12, gap: 8 }}>
               <button className="card pad grow col" style={{ alignItems: 'center', gap: 6, padding: '14px 6px' }} onClick={startVoice}><Icon name="mic" /><span className="small">Speak</span></button>
               <button className="card pad grow col" style={{ alignItems: 'center', gap: 6, padding: '14px 6px' }} onClick={pasteSms}><Icon name="message" /><span className="small">Paste SMS</span></button>
               <button className="card pad grow col" style={{ alignItems: 'center', gap: 6, padding: '14px 6px' }} onClick={() => imgInput.current?.click()}><Icon name="image" /><span className="small">Receipt</span></button>
@@ -445,7 +445,7 @@ function StatementSourcePicker({ reading, onPick, onCancel }: { reading: Reading
   const otherBanks = BANKS.slice(0, 16).filter((b) => !accounts.some((m) => (m.bank ?? detectBank(m.name)) === b.short))
 
   return (
-    <div className="col" style={{ gap: 16 }}>
+    <div className="col" style={{ gap: 12 }}>
       <div className="eyebrow">Found {count} transaction{count === 1 ? '' : 's'}</div>
       <h2 className="h1">Which statement is this?</h2>
       <p className="muted small" style={{ margin: 0 }}>Transactions already in JustMoney (same amount at the same time) are skipped, so nothing is counted twice.</p>
@@ -663,7 +663,7 @@ function ScanResult({ rows, outcome, added, skipped, held = 0, app, linked, onMo
     return () => clearTimeout(t)
   }, [shown, rows.length])
   return (
-    <div className="col" style={{ gap: 14 }}>
+    <div className="col" style={{ gap: 12 }}>
       <div className="eyebrow">Live import</div>
       <div className="row between"><h2 className="h1">{shown} found</h2></div>
       <div className="bar"><i style={{ width: `${(shown / rows.length) * 100}%`, background: 'var(--credit)' }} /></div>
@@ -1140,13 +1140,13 @@ export function EditTransactionSheet({ tx, open, onClose, prefill }: { tx: Trans
       if (mine !== null) toast('Split with the group', `Your share ${formatPrice(mine)} · ${formatPrice(saved.paymentAmount - mine)} for the others, not your spending`)
     }
     if (tx && splitting) {
-      updateTransaction(tx.id, { ...fields, timestamp, ...(recurringId ? { recurringId } : {}) })
+      updateTransaction(tx.id, { ...fields, timestamp, reviewed: true, ...(recurringId ? { recurringId } : {}) })
       applySplit(tx.id)
     } else if (tx && behalf) {
-      updateTransaction(tx.id, { ...fields, timestamp, ...(recurringId ? { recurringId } : {}) })
+      updateTransaction(tx.id, { ...fields, timestamp, reviewed: true, ...(recurringId ? { recurringId } : {}) })
       markBehalf(tx.id)
     } else if (tx) {
-      updateTransaction(tx.id, { ...fields, timestamp, ...(recurringId ? { recurringId } : {}) })
+      updateTransaction(tx.id, { ...fields, timestamp, reviewed: true, ...(recurringId ? { recurringId } : {}) })
       const payee = fields.paymentReceiver
       // a payee you renamed keeps its new name on every other payment written the old way
       if (payee !== tx.paymentReceiver && !tx.contactId && !tx.loanId && !/^(Expense|Payment|Money received)$/.test(payee) && !INCOME_CATEGORIES.includes(payee)) {
@@ -1174,12 +1174,12 @@ export function EditTransactionSheet({ tx, open, onClose, prefill }: { tx: Trans
 
   return (
     <Sheet open={open} onClose={onClose}>
-      <div className="row between" style={{ marginBottom: 18 }}>
+      <div className="row between" style={{ marginBottom: 16 }}>
         <button className="icon-btn" onClick={onClose} aria-label="Close"><Icon name="close" size={18} /></button>
         <h2 className="h2" style={{ fontSize: 18 }}>{tx ? 'Edit Transaction' : 'New Transaction'}</h2>
         <button className="icon-btn" style={{ background: 'var(--btn-bg)', color: 'var(--btn-fg)' }} onClick={save} aria-label="Save"><Icon name="check" size={18} stroke={2.5} /></button>
       </div>
-      <div className="col" style={{ gap: 16 }}>
+      <div className="col" style={{ gap: 12 }}>
         <div className="segmented">
           <button className={type === 'DEBIT' ? 'on' : ''} onClick={() => { setType('DEBIT'); if (INCOME_CATEGORIES.includes(category) && category !== FAMILY) setCategory('Others') }}>Expense</button>
           <button className={type === 'CREDIT' ? 'on' : ''} onClick={() => { setType('CREDIT'); if (!INCOME_CATEGORIES.includes(category)) setCategory('Salary') }}>Income</button>

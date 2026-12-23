@@ -161,7 +161,7 @@ function AddInvestmentSheet({ open, onClose, accounts }: { open: boolean; onClos
   return (
     <Sheet open={open} onClose={onClose} full>
       <SheetHeader title={<>Add an investment</>} onClose={onClose} />
-      <form className="col" style={{ gap: 14 }} onSubmit={(e) => {
+      <form className="col" style={{ gap: 12 }} onSubmit={(e) => {
         e.preventDefault()
         const inv = Number(invested)
         if (!name.trim() || !(inv > 0)) return
@@ -213,7 +213,7 @@ function UpdateValueSheet({ inv, onClose, onSave }: { inv: Investment | null; on
   return (
     <Sheet open={!!inv} onClose={onClose}>
       <SheetHeader title={<>Update {inv?.name}</>} onClose={onClose} />
-      <form className="col" onSubmit={(e) => {
+      <form className="col" style={{ gap: 12 }} onSubmit={(e) => {
         e.preventDefault()
         const v = inv?.units && Number(price) > 0 ? inv.units * Number(price) : Number(value)
         if (!(v >= 0) || (!price && !value)) return
@@ -239,7 +239,7 @@ function SellSheet({ inv, onClose, accounts }: { inv: Investment | null; onClose
   return (
     <Sheet open={!!inv} onClose={onClose}>
       <SheetHeader title={<>Sell {inv?.name}</>} sub="Only the profit is counted as income — getting your own money back isn't." onClose={onClose} />
-      <form className="col" style={{ gap: 14 }} onSubmit={(e) => {
+      <form className="col" style={{ gap: 12 }} onSubmit={(e) => {
         e.preventDefault()
         if (!inv || !(Number(received) > 0)) return
         sellInvestment(inv.id, Number(received), portion / 100, to)

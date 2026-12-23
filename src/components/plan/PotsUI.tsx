@@ -316,7 +316,7 @@ export function PotsSection() {
         </>
       )}
       {balances.length > 0 && (
-        <div className="row" style={{ gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
+        <div className="row" style={{ gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
           <button className="chip on" onClick={() => setAlloc(true)}>+ New income</button>
           <button className="chip" onClick={() => setMove('pots')}>Move money</button>
           <button className="chip" onClick={() => setMove('savings')}>Use savings</button>

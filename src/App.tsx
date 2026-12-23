@@ -370,6 +370,13 @@ function Shell() {
 }
 
 const CHANGELOG: [string, string][] = [
+  ['Share any receipt', 'One reader now handles receipts, bills and invoices from Amazon Pay, super.money, BHIM, PhonePe, Paytm, GPay and other apps. If the payment is already there, sharing its receipt fills in the name, UPI reference, date and time instead of adding it twice.'],
+  ['Right name on every payment', 'Naming one payment no longer puts that name on later payments to someone else made through the same app or gateway.'],
+  ['Bank e-mails count too', 'Bank alert e-mails are read from their notification, from shared text or from a screenshot, for payments your bank sends no SMS for. SMS reading works as before, for every amount.'],
+  ['Type 10k or 1.5k', 'Short amounts like 10k, 1.5k, 1.5 lakh and 2 cr are understood when you type or speak a payment.'],
+  ['A look ahead in Insights', 'See where this month is heading and what next month may cost. With your own AI key, Insights also explains your budget and trends, suggests what to do, and sorts payments left in Others once you approve.'],
+  ['AI set-up that checks itself', 'Settings → AI has a Test button and a list of the models your key can use today. Phone numbers, e-mail addresses, card numbers and full account numbers in text are hidden before anything is sent. A picture is sent as it is.'],
+  ['Clearer tabs, even spacing', 'The tab you are on stands out in every colour, Plain and Slate included, and the gaps are the same on every page and sheet.'],
   ['Smarter payment capture', 'More bank message formats are read (Axis, HDFC and others), received-money screens from GPay and PhonePe are told apart from payments, and the bank is named when the message says it. Receipts from PhonePe, BHIM, Amazon Pay, CRED, Navi, super.money, WhatsApp and bank apps are read too.'],
   ['No double entries', 'A payment seen in the UPI app, the bank message and a shared receipt stays one entry, and a receipt fills in whatever the earlier entry was missing: the name, app, reference, exact time and category. Anything you already fixed is kept.'],
   ['Several payments in one line', 'Type “20 chai 30 samosa” and you get two entries.'],
@@ -400,7 +407,7 @@ function WhatsNewSheet({ open, onClose }: { open: boolean; onClose: () => void }
   return (
     <Sheet open={open} onClose={onClose} full>
       <SheetHeader title={`What's new in ${APP_VERSION}`} onClose={onClose} />
-      <div className="col" style={{ gap: 14, margin: '18px 0 24px' }}>
+      <div className="col" style={{ gap: 14, margin: '0 0 24px' }}>
         {CHANGELOG.map(([t, d]) => (
           <div key={t} className="row" style={{ alignItems: 'flex-start' }}>
             <div style={{ width: 8, height: 8, borderRadius: 4, background: 'var(--purple)', marginTop: 7, flex: 'none' }} />

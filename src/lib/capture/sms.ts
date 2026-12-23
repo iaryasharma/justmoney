@@ -9,7 +9,7 @@ import { smartTitle } from '../core/format'
 
 // "Rs.250", "INR 250", "₹250", and the way SBI writes it with no currency sign at all: "debited by 340.0"
 const AMOUNT = /(?:(?:rs\.?:?|inr|₹)\s*|(?<=(?:debited|credited)\s+(?:by|with|for)\s+))([\d,]+(?:\.\d{1,2})?)/i
-const DEBIT = /\b(debited|spent|sent|paid|withdrawn|purchase|debit)\b|\bdr\./i
+const DEBIT = /\b(debited|spent|sent|paid|withdrawn|purchase|debit)\b|\bdr\.|\bused for (?:a |an? online )?transaction\b|\bpayment of\b(?![^\n]*\b(?:received|credited)\b)(?=[^\n]{0,160}\bto\b[^\n]{0,80}\bsuccessful)/i
 const CREDIT = /\b(credited|received|deposited|refund(?:ed)?|credit of)\b|\bcr\./i
 const BANKISH = /\b(a\/c|acct|account|card|upi|vpa|avl\.? ?(?:bal|lmt)|neft|imps|ref(?:\.| no)?|txn)\b/i
 const MONTHS = 'janfebmaraprmayjunjulaugsepoctnovdec'
@@ -58,11 +58,14 @@ function merchantOf(msg: string, credit: boolean): string {
     : [
         /;\s*([A-Za-z0-9 &.'-]{2,40}?)\s+credited/i,
         /\bat\s+([A-Za-z0-9 &.'*-]{2,40}?)(?=\s+on\b|\s*[.,;(]|\s+ref|\s+avl|\s*$)/i,
-        /\bto\s+(?:vpa\s+)?([A-Za-z0-9.@_ &'-]{2,40}?)(?=\s+on\b|\s*[.,;(]|\s+ref|\s+avl|\s*$)/i,
+        /(?<!linked\s)\bto\s+(?:vpa\s+)?([A-Za-z0-9.@_ &'-]{2,40}?)(?=\s+on\b|\s*[.,;(]|\s+ref|\s+avl|\s*$)/i,
         /\binfo:?\s*([^.]{2,40})/i,
       ]
   // a UPI id as the other side: "Cr. to 98xxxxx@kotakbank" / "Dr. from name@okaxis", dots and all
-  const vpa = msg.match(credit ? /\b(?:dr\.?\s+from|from|by)\s+(?:vpa\s+)?([A-Za-z0-9._-]{2,}@[A-Za-z][A-Za-z0-9]{1,})/i : /\b(?:cr\.?\s+to|to)\s+(?:vpa\s+)?([A-Za-z0-9._-]{2,}@[A-Za-z][A-Za-z0-9]{1,})/i)?.[1]
+  const vpa = msg.match(credit ? /\b(?:dr\.?\s+from|from|by)\s+(?:vpa\s+)?([A-Za-z0-9._-]{2,}@[A-Za-z][A-Za-z0-9]{1,})/i : /(?<!linked\s)\b(?:cr\.?\s+to|to)\s+(?:vpa\s+)?([A-Za-z0-9._-]{2,}@[A-Za-z][A-Za-z0-9]{1,})/i)?.[1]
+  // "to VPA q123@ybl RAHUL SHARMA on", "towards VPA q123@ybl (RAHUL SHARMA)": the printed name says more than the id
+  const beside = msg.match(credit ? /\b(?:from|by)\s+(?:vpa\s+)?[\w.-]+@\w+\s+\(?(?!(?:on|to|in|ref|upi|and|via|is|has)\b)([A-Za-z][A-Za-z .&'-]{2,40}?)\)?(?=\s+on\b|\s*[.,)])/i : /(?<!linked\s)\b(?:to|towards)\s+(?:vpa\s+)?[\w.-]+@\w+\s+\(?(?!(?:on|from|in|ref|upi|and|via|is|has|was)\b)([A-Za-z][A-Za-z .&'-]{2,40}?)\)?(?=\s+on\b|\s*[.,)])/i)?.[1]
+  if (beside) { const c = cleanMerchant(beside); if (c) return c }
   if (vpa) { const c = cleanMerchant(vpa); if (c) return c }
   for (const re of patterns) {
     const hit = msg.match(re)?.[1]
@@ -130,21 +133,27 @@ export function parseBankSms(msg: string): NewTransaction | null {
     bank: ownBank(msg) ?? undefined,
     timestamp: dateOf(msg),
     ref: refOf(msg),
-    payeeId: payeeIdOf(msg),
+    payeeId: payeeIdOf(msg, credit),
   }
 }
 
 /** The UPI / UTR reference number in a bank message ("UPI Ref 173951909602", "UPI ref no. 666915186642", "UTR: 4412..."). */
-export const refOf = (msg: string): string | undefined => msg.match(/\b(?:upi\s*)?(?:ref(?:erence)?(?:\s*(?:no|number|id)\.?)?|utr(?:\s*(?:no|number)\.?)?|rrn|(?:upi\s*)?(?:transaction|txn)\s*id)\s*[:#.-]?\s*(\d{9,16})\b/i)?.[1]
+export const refOf = (msg: string): string | undefined => msg.match(/\b(?:upi\s*)?(?:ref(?:erence)?(?:\s*(?:no|number|id)\.?)?|utr(?:\s*(?:no|number)\.?)?|rrn|(?:upi\s*)?(?:transaction|txn)\s*id)\s*(?:is\s*)?[:#.-]?\s*(\d{9,16})\b/i)?.[1]
   // ICICI and HDFC print it as "UPI:630077665544" or "(UPI 630099887766)": exactly twelve digits right after the word UPI
   ?? msg.match(/\bupi\s*[:#/-]?\s*(\d{12})\b/i)?.[1]
   // Axis and HDFC put the reference between slashes: "UPI/P2M/634512987001/Dominos", "UPI/Rahul Kumar/634512987655"
   ?? msg.match(/\b(?:upi|imps)\/(?:[^/\s]+(?: [^/\s]+)*\/)?(\d{12})(?:\/|\b)/i)?.[1]
 
-/** The other side's full UPI id (name@bank) or a mobile number, when the message prints it unmasked. A masked one (xx9501@bank) says too little to remember. */
-export const payeeIdOf = (msg: string): string | undefined => {
-  const vpa = msg.match(/(?<![A-Za-z0-9._*•-])([A-Za-z0-9][A-Za-z0-9._-]{2,}@[A-Za-z][A-Za-z0-9]{1,})\b/)?.[1]
-  if (vpa) return vpa.toLowerCase()
+/**
+ * The other side's full UPI id (name@bank), when the text prints it unmasked. A masked one (xx9501@bank) says too little to remember.
+ * Your own id is skipped: the one after "from" or "linked to" when you paid, after "to" when you were paid. Naming that id would name every later payment.
+ */
+export const payeeIdOf = (msg: string, credit = false): string | undefined => {
+  for (const m of msg.matchAll(/(?<![A-Za-z0-9._*•-])([A-Za-z0-9][A-Za-z0-9._-]{2,}@[A-Za-z][A-Za-z0-9]{1,})\b(?!\.[A-Za-z])/g)) {
+    const side = msg.slice(Math.max(0, m.index - 40), m.index).match(/\b(?:linked\s+to|your|from|towards|to|by)\b/gi)?.pop()?.toLowerCase()
+    const own = side === (credit ? 'to' : 'from') || side === 'your' || side?.startsWith('linked')
+    if (!own) return m[1].toLowerCase()
+  }
   return undefined
 }
 

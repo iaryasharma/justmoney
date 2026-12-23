@@ -229,7 +229,7 @@ export function AuthPrompt() {
   }, [pin]) // eslint-disable-line react-hooks/exhaustive-deps
   if (reason === null) return null
   return (
-    <div className="backdrop" style={{ zIndex: 70, display: 'grid', placeItems: 'center' }} onClick={() => close(false)}>
+    <div className="backdrop" style={{ zIndex: 97, display: 'grid', placeItems: 'center' }} onClick={() => close(false)}>
       <div className="card pad col" style={{ width: 'min(320px, calc(100% - 40px))', gap: 12, alignItems: 'center' }} onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Enter your passcode">
         <b>Enter your passcode</b>
         <div className="dim small" style={{ textAlign: 'center' }}>{reason}</div>

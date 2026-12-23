@@ -4,9 +4,11 @@ import './index.css'
 import App from './App.tsx'
 import { initStorage } from './lib/core/storage'
 import { installErrorLog } from './lib/core/diagnostics'
+import { installAmountKeys } from './lib/core/amountKeys'
 
 // Load the on-device database (SQLite in the Android app) while the launch animation plays.
 installErrorLog()
+installAmountKeys()
 let storageReady = false
 const listeners = new Set<() => void>()
 initStorage().finally(() => { storageReady = true; listeners.forEach((f) => f()) })

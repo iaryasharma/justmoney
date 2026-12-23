@@ -2,13 +2,15 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { buzz, Donut, Icon, Spinner } from '../components/ui/ui'
 import { CountUp } from '../components/ui/CountUp'
 import { useStored, KEYS } from '../lib/core/storage'
-import { aiReady, ensureMinSuggestions, generateInsights, localInsights } from '../lib/capture/ai'
+import { aiReady, analyseMonth, ensureMinSuggestions, localInsights } from '../lib/capture/ai'
 import { formatPrice, getCurrency, monthKey, monthShort, formatRound } from '../lib/core/format'
 import { categoryColor, categoryIcon, getCategories } from '../lib/core/data'
 import { MonthPicker, monthTxns } from './Home'
 import Trends from '../components/ui/Trends'
 import ShoppingApps from '../components/home/ShoppingApps'
 import AnalysisCards from '../components/reports/AnalysisCards'
+import { monthOutlook, outlookData, type Outlook } from '../lib/plan/outlook'
+import AISort from '../components/plan/AISort'
 import AskSheet from '../components/capture/AskSheet'
 import { SaveTips, StreakCard } from '../components/plan/InsightCards'
 import { committedCategories, isCommittedOutflow, isIncome, isPersonalSpend } from '../lib/core/money'
@@ -47,29 +49,31 @@ export default function Insights() {
     if (!debits.length || !ai) return
     setLoading(true); setError(null)
     try {
-      const s = await generateInsights(txns, `${monthShort(sel.month)} ${sel.year}`, salary)
+      const s = await analyseMonth(outlookData(all, monthOutlook(all, sel.year, sel.month), sel.year, sel.month))
       setCache((c) => [...c.filter((x) => x.monthKey !== key), { monthKey: key, suggestions: s, fetchedAt: Date.now(), currency }])
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not generate insights.')
     } finally {
       setLoading(false)
     }
-  }, [debits.length, ai, txns, sel, salary, key, currency, setCache])
+  }, [debits.length, ai, all, sel, key, currency, setCache])
 
   useEffect(() => {
-    const stale = !cached || Date.now() - cached.fetchedAt > DAY || cached.currency !== currency
+    const stale = !cached || Date.now() - cached.fetchedAt > DAY || cached.currency !== currency || !cached.suggestions.some((s) => s.kind)
     if (ai && stale && debits.length && !loading) fetchInsights()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, ai])
 
   const suggestions: Insight[] = ai && cached
-    ? ensureMinSuggestions(cached.suggestions)
+    ? cached.suggestions.filter((s) => s.kind !== 'trend') // these are on the Trends tab
     // same basis as the Home header: personal spending only, categories as shown elsewhere
     : ensureMinSuggestions(localInsights(
       txns.filter((t) => isPersonalSpend(t, committed)).map((t) => ({ ...t, paymentCategory: catOf(t) })),
       prev.filter((t) => isPersonalSpend(t, committed)).map((t) => ({ ...t, paymentCategory: catOf(t) })),
       salary, (n) => formatPrice(n, { round: true })))
 
+  const aiTrends = (ai && cached?.suggestions.filter((s) => s.kind === 'trend')) || []
+  const outlook = useMemo(() => monthOutlook(all, sel.year, sel.month), [all, sel, commitments]) // eslint-disable-line react-hooks/exhaustive-deps
   const total = debits.reduce((a, t) => a + t.paymentAmount, 0)
   const credits = txns.filter(isIncome).reduce((a, t) => a + t.paymentAmount, 0)
   const dayOfMonth = sel.year === new Date().getFullYear() && sel.month === new Date().getMonth() ? new Date().getDate() : new Date(sel.year, sel.month + 1, 0).getDate()
@@ -131,7 +135,7 @@ export default function Insights() {
             </button>
 
             {byCat.length > 0 ? (
-              <div className="card pad col" style={{ gap: 16, marginTop: 14 }}>
+              <div className="card pad col" style={{ gap: 16, marginTop: 12 }}>
                 <div className="row between"><b>By category</b><span className="dim tiny">vs {monthShort(new Date(sel.year, sel.month - 1).getMonth())}</span></div>
                 <div style={{ display: 'grid', placeItems: 'center' }}>
                   <Donut slices={slices} highlight={hl} onSelect={setHl} size={160} thickness={32}
@@ -163,10 +167,10 @@ export default function Insights() {
                 </div>
                 {byCat.length > 5 && <button className="link small ins-more" onClick={() => setAllCats((v) => !v)} aria-expanded={allCats}>{allCats ? 'Show fewer' : `Show all ${byCat.length}`}<span style={{ display: 'inline-flex', transform: allCats ? 'rotate(180deg)' : undefined, transition: 'transform .25s' }}><Icon name="chevronDown" size={14} /></span></button>}
               </div>
-            ) : <div className="card pad empty" style={{ marginTop: 14 }}><b>No spending yet</b>Add a few expenses this month to see where it went.</div>}
+            ) : <div className="card pad empty" style={{ marginTop: 12 }}><b>No spending yet</b>Add a few expenses this month to see where it went.</div>}
 
             {topMerchants.length > 0 && (
-              <div className="card pad col" style={{ marginTop: 14, gap: 4 }}>
+              <div className="card pad col" style={{ marginTop: 12, gap: 4 }}>
                 <b style={{ marginBottom: 6 }}>Top places</b>
                 {topMerchants.map(([m, v], i) => (
                   <div key={m} className="ins-place"><span className="ins-rank">{i + 1}</span><span className="grow ellipsis">{m}</span><span className="num">{formatPrice(v, { round: true })}</span>
@@ -179,7 +183,7 @@ export default function Insights() {
 
         {tab === 'insights' && (
           <>
-            <div className="row between" style={{ margin: '4px 4px 10px' }}>
+            <div className="row between" style={{ margin: '24px 4px 8px' }}>
               <div className="group-label" style={{ margin: 0, flex: 1 }}><Icon name="sparkles" size={14} /> {ai ? 'AI insights' : 'Insights'}</div>
               {ai && debits.length > 0 && <button className="link small row" style={{ gap: 4 }} onClick={fetchInsights} disabled={loading}><Icon name="refresh" size={14} /> Refresh</button>}
             </div>
@@ -199,10 +203,13 @@ export default function Insights() {
                     <div className="small" style={{ opacity: 0.8, marginTop: 6, lineHeight: 1.5 }}>{suggestions[0].tip}</div>
                   </div>
                 )}
-                {suggestions.length > 1 && (
+                <OutlookCard o={outlook} />
+                {ai && <AISort all={all} />}
+                {suggestions.length > 1 && suggestions[0].kind && suggestions.slice(1).map((s, i) => <AICard key={i} s={s} />)}
+                {suggestions.length > 1 && !suggestions[0].kind && (
                   <>
                     <div className={`ins-collapse${moreInsights ? ' open' : ''}`}><div>
-                      <div className="col stagger" style={{ gap: 10 }}>
+                      <div className="col stagger" style={{ gap: 12 }}>
                         {suggestions.slice(1).map((s, i) => (
                           <div key={i} className="card pad">
                             <div style={{ fontWeight: 600, fontSize: 15 }}>{s.suggestion}</div>
@@ -223,6 +230,10 @@ export default function Insights() {
 
         {tab === 'trends' && (
           <>
+            {aiTrends.length > 0 && <div className="col stagger" style={{ gap: 12, marginBottom: 12 }}>
+              <div className="group-label" style={{ margin: '4px 4px 0' }}><Icon name="sparkles" size={14} /> What is changing</div>
+              {aiTrends.map((s, i) => <AICard key={i} s={s} />)}
+            </div>}
             <Trends all={all} endYear={sel.year} endMonth={sel.month} salary={salary} />
             <ShoppingApps all={all} year={sel.year} month={sel.month} />
             <AnalysisCards all={all} year={sel.year} month={sel.month} />
@@ -230,6 +241,37 @@ export default function Insights() {
         )}
       </div>
       <AskSheet open={asking} onClose={() => setAsking(false)} />
+    </div>
+  )
+}
+
+const KIND = { budget: 'Budget', trend: 'Trend', forecast: 'Looking ahead', action: 'What to do' } as const
+
+function AICard({ s }: { s: Insight }) {
+  return (
+    <div className="card pad">
+      {s.kind && <div className="dim tiny" style={{ marginBottom: 4 }}>{KIND[s.kind]}</div>}
+      <div style={{ fontWeight: 600, fontSize: 15 }}>{s.suggestion}</div>
+      <div className="muted small" style={{ marginTop: 6, lineHeight: 1.5 }}>{s.tip}</div>
+    </div>
+  )
+}
+
+/** Where the month is heading and what the next one will likely cost: the app's own figures, with or without AI. */
+function OutlookCard({ o }: { o: Outlook }) {
+  const f = (n: number) => formatPrice(n, { round: true })
+  const over = o.limit !== null && o.projected > o.limit
+  const moved = o.usual === null ? [] : o.cats.map((c) => ({ ...c, d: c.amount - c.usual })).filter((c) => Math.abs(c.d) >= Math.max(200, c.usual * 0.15)).sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, 3)
+  const row = (label: string, value: string, color?: string) => <div className="row between small"><span className="muted">{label}</span><b className="num" style={{ color }}>{value}</b></div>
+  return (
+    <div className="card pad col" style={{ gap: 10 }}>
+      <b>Forecast</b>
+      {o.isCurrent && row(`${o.label}, likely by the ${o.days}th`.replace('31th', '31st'), `about ${f(o.projected)}`, over ? 'var(--danger)' : undefined)}
+      {o.limit !== null && row(o.isCurrent ? (over ? 'Over your plan by' : 'Inside your plan by') : 'Your plan', o.isCurrent ? `about ${f(Math.abs(o.limit - o.projected))}` : f(o.limit), over && o.isCurrent ? 'var(--danger)' : undefined)}
+      {o.usual !== null && row('A usual month', f(o.usual))}
+      {row(`${o.nextLabel}, likely`, `about ${f(o.next)}`)}
+      {moved.map((c) => <div key={c.cat} className="row between small"><span className="muted">{c.cat} next month</span><span className="num">about {f(c.amount)} <span className="dim">({c.d > 0 ? 'up' : 'down'} from {f(c.usual)})</span></span></div>)}
+      <p className="dim tiny" style={{ margin: 0, lineHeight: 1.5 }}>{o.usual === null ? 'An early estimate from this month alone. It gets better after a full month of records.' : 'An estimate from your last full months and this month’s pace.'} Family support, loans and transfers are not included.</p>
     </div>
   )
 }

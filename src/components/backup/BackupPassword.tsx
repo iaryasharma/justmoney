@@ -28,7 +28,7 @@ export function PasswordPromptHost() {
   const close = (v: string | null) => { setState(null); done.current?.(v); done.current = null }
   if (!state) return null
   return (
-    <div className="backdrop" style={{ zIndex: 80, display: 'grid', placeItems: 'center' }} onClick={() => close(null)}>
+    <div className="backdrop" style={{ zIndex: 97, display: 'grid', placeItems: 'center' }} onClick={() => close(null)}>
       <form className="card pad col" style={{ width: 'min(340px, calc(100% - 40px))', gap: 12 }} onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Backup password"
         onSubmit={(e) => {
           e.preventDefault()

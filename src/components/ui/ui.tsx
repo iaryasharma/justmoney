@@ -177,7 +177,7 @@ export function Sheet({ open, onClose, children, full, nested }: { open: boolean
 
 export function SheetHeader({ title, sub, onClose }: { title: ReactNode; sub?: ReactNode; onClose: () => void }) {
   return (
-    <div className="row between" style={{ alignItems: 'flex-start', marginBottom: 18 }}>
+    <div className="row between" style={{ alignItems: 'flex-start', marginBottom: 16 }}>
       <div className="grow">
         <h2 className="h2">{title}</h2>
         {sub && <div className="muted small" style={{ marginTop: 4 }}>{sub}</div>}
@@ -194,7 +194,7 @@ export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boo
 export function PageHeader({ title, onBack, right }: { title: ReactNode; onBack?: () => void; right?: ReactNode }) {
   useBackHandler(!!onBack, onBack)
   return (
-    <div className="row between" style={{ marginBottom: 18 }}>
+    <div className="row between" style={{ marginBottom: 16 }}>
       <div className="row">
         {onBack && <button className="icon-btn" onClick={onBack} aria-label="Back"><Icon name="back" size={20} /></button>}
         <h1 className="h2">{title}</h1>

@@ -66,7 +66,7 @@ export function ReviewSheet({ open, all, onClose }: { open: boolean; all: Transa
                     <button className="icon-btn" style={{ width: 36, height: 36 }} onClick={() => approve(t)} aria-label={`Approve ${t.paymentReceiver}`}><Icon name="check" size={16} /></button>
                   </div>
                   {isUnnamed(t) && (
-                    <div className="col" style={{ gap: 8, marginTop: 10 }}>
+                    <div className="col" style={{ gap: 8, marginTop: 12 }}>
                       <div className="dim small">{credit ? 'Who sent this?' : 'Who was this paid to?'} The bank did not say.</div>
                       {payeeSuggestions(t, all).length > 0 && <div className="row wrap" style={{ gap: 6 }}>{payeeSuggestions(t, all).map((s) => <button key={s} className="qchip" onClick={() => nameIt(t, s)}>{s}</button>)}</div>}
                       <form className="row" style={{ gap: 8 }} onSubmit={(e) => { e.preventDefault(); nameIt(t, naming[t.id] ?? '') }}>
@@ -75,7 +75,7 @@ export function ReviewSheet({ open, all, onClose }: { open: boolean; all: Transa
                       </form>
                     </div>
                   )}
-                  {editing === t.id && <div className="row wrap" style={{ gap: 6, marginTop: 10 }}>{cats.map((c) => <button key={c} className={`qchip${c === t.paymentCategory ? ' on' : ''}`} onClick={() => setCategory(t, c)}>{c}</button>)}</div>}
+                  {editing === t.id && <div className="row wrap" style={{ gap: 6, marginTop: 12 }}>{cats.map((c) => <button key={c} className={`qchip${c === t.paymentCategory ? ' on' : ''}`} onClick={() => setCategory(t, c)}>{c}</button>)}</div>}
                 </div>
               )
             })}

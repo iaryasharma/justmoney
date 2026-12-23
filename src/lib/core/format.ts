@@ -28,6 +28,14 @@ export const smartTitle = (s: string) => (s === s.toUpperCase() || s === s.toLow
 /** "1,250.50" → 1250.5. */
 export const parseAmount = (s: string) => Number(s.replace(/,/g, ''))
 
+/** "10k" → 10000, "1.5 lakh" → 150000, "2,500" → 2500. NaN when the text is not just an amount. */
+export function expandAmount(s: string): number {
+  const m = s.replace(/,/g, '').replace(/^\s*(?:₹|rs\.?|inr)|(?:rs\.?|inr)\s*$/gi, (x, at: number) => (at && /[a-z]/i.test(s.replace(/,/g, '')[at - 1]) ? x : '')).trim().match(/^(\d+(?:\.\d+)?)\s*(k|thousand|l|lac|lakhs?|cr|crores?)?$/i)
+  if (!m) return NaN
+  const mult = !m[2] ? 1 : /^[kt]/i.test(m[2]) ? 1000 : /^c/i.test(m[2]) ? 10000000 : 100000
+  return Math.round(Number(m[1]) * mult * 100) / 100
+}
+
 /** "1 entry", "2 entries": the count with the right word. Pass the plural when it is not just an "s". */
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 

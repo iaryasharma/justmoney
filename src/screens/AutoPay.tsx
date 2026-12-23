@@ -37,18 +37,18 @@ export default function AutoPayPage({ onBack }: { onBack: () => void }) {
   return (
     <div className="page">
       <PageHeader title="AutoPay" onBack={onBack} />
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
         <div className="card pad"><div className="label">Active</div><div className="h2 num">{live.filter((a) => a.status === 'active').length}</div></div>
         <div className="card pad"><div className="label">About each month</div><div className="h2 num">{fmt(monthlyTotal(list))}</div></div>
       </div>
-      <div className="col" style={{ marginTop: 14, gap: 10 }}>
+      <div className="col" style={{ marginTop: 12, gap: 12 }}>
         {live.length === 0 && <div className="empty"><b>No AutoPay yet</b>When your bank says a UPI AutoPay or recurring mandate was set up, it appears here by itself, with its amount and next charge.</div>}
         {live.map(row)}
       </div>
       {ended.length > 0 && (
         <>
           <button className="link small" style={{ marginTop: 14 }} onClick={() => setShowEnded(!showEnded)}>{showEnded ? 'Hide' : 'Show'} cancelled ({ended.length})</button>
-          {showEnded && <div className="col" style={{ marginTop: 10, gap: 10 }}>{ended.map(row)}</div>}
+          {showEnded && <div className="col" style={{ marginTop: 12, gap: 12 }}>{ended.map(row)}</div>}
         </>
       )}
       <p className="dim tiny" style={{ marginTop: 14, lineHeight: 1.5 }}>Setting up an AutoPay moves no money, so it is not counted as spending and nothing is frozen. Each charge is added like any other debit when your bank tells you about it. To stop an AutoPay, cancel it in your UPI app.</p>

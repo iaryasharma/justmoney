@@ -48,10 +48,10 @@ export default function DebtPage({ onBack }: { onBack: () => void }) {
             {!cur.never && <div className="row between small"><span className="muted">Interest you will pay</span><b className="num">{formatPrice(cur.interest, { round: true })}</b></div>}
           </div>
 
-          <div className="field" style={{ marginTop: 14 }}><label>Extra you can pay each month</label>
+          <div className="field" style={{ marginTop: 12 }}><label>Extra you can pay each month</label>
             <input className="input num" inputMode="numeric" value={plan.extra || ''} onChange={(e) => setPlan({ ...plan, extra: Number(e.target.value.replace(/\D/g, '')) || 0 })} placeholder="e.g. 2000" /></div>
 
-          <div className="segmented" style={{ marginTop: 14 }} role="group" aria-label="Payoff strategy">
+          <div className="segmented" style={{ marginTop: 12 }} role="group" aria-label="Payoff strategy">
             <button className={plan.strategy === 'avalanche' ? 'on' : ''} onClick={() => setPlan({ ...plan, strategy: 'avalanche' })}>Highest rate</button>
             <button className={plan.strategy === 'snowball' ? 'on' : ''} onClick={() => setPlan({ ...plan, strategy: 'snowball' })}>Smallest first</button>
           </div>

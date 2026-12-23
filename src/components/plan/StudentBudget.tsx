@@ -22,7 +22,7 @@ export default function StudentBudget({ settings }: { settings: PlanSettings }) 
         <button className={st.budget === 'CAP' ? 'on' : ''} onClick={() => { const cap = st.cap || 5000; setCapStr(String(cap)); set({ budget: 'CAP', cap }) }}>Set a limit</button>
       </div>
       {st.budget === 'CAP' && (
-        <div className="col" style={{ gap: 8, marginTop: 10 }}>
+        <div className="col" style={{ gap: 8, marginTop: 12 }}>
           <div className="chips" style={{ flexWrap: 'wrap' }}>
             {CAPS.map((c) => <button key={c} className={`chip${st.cap === c ? ' on' : ''}`} onClick={() => { setCapStr(String(c)); set({ cap: c }) }}>{formatRound(c)}</button>)}
           </div>

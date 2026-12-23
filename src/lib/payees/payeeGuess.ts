@@ -3,6 +3,19 @@
 import type { Transaction } from '../core/types'
 
 export const GENERIC_PAYEE = /^(?:payment|bank debit|bank credit|expense|money received|atm withdrawal|transfer)$/i
+/** Who carried the money, not who got it: payment apps, the gateways shops use, QR-code ids and banks. */
+const CARRIERS = [
+  String.raw`amazon(?:\s?pay)?(?:\s+later)?`, String.raw`phone\s?pe`, String.raw`paytm(?:\s?qr)?`, 'one97', String.raw`google\s?pay`, String.raw`g\s?pay`, 'google india digital', 'bhim', 'cred', 'mobikwik', 'navi',
+  'freecharge', String.raw`super\.?\s?money(?:\s+by\s+flipkart)?`, String.raw`whatsapp(?:\s?pay)?`, 'slice', 'pop', 'kiwi', String.raw`fam\s?pay`, 'jupiter', String.raw`fi(?:\s+money)?`, 'groww', String.raw`tata\s?neu`, 'simpl', String.raw`lazy\s?pay`,
+  // these are shops too, so only their payment side counts
+  String.raw`flipkart\s+(?:upi|pay)`, String.raw`airtel\s+(?:payments?\s+bank|thanks|upi)`, String.raw`jio\s?(?:payments?\s+bank|finance|pay|upi)`,
+  'razorpay', 'payu', 'cashfree', String.raw`bill\s?desk`, 'ccavenue', 'juspay', String.raw`pine\s?labs`, 'easebuzz', 'instamojo', String.raw`bharat\s?pe`, 'vyapar', String.raw`eazy\s?pay`,
+  String.raw`yono(?:\s+sbi)?`, 'sbi', 'hdfc', 'icici', 'axis', 'kotak', 'pnb', 'uco', String.raw`[a-z][a-z .&]*\sbank`,
+].join('|')
+const CARRIER = new RegExp(String.raw`^(?:${CARRIERS})(?:\s+(?:india|upi|payments?|bank|services?|software|communications?|solutions?|technologies|business|merchant|balance|pvt|private|ltd|limited)\.?)*$`, 'i')
+const PLACEHOLDER = /^(?:upi|neft|imps|rtgs|pos|bank app|other|others|merchant|unknown|expense|customer payment|(?:upi|online|bank|merchant|qr)\s+(?:payment|transfer|transaction))$/i
+/** A label that many different payees arrive under, so a name given to one payment says nothing about the next. */
+export const standsForAnyone = (written: string) => [GENERIC_PAYEE, CARRIER, PLACEHOLDER].some((re) => re.test(written.trim()))
 export const isUnnamed = (t: Pick<Transaction, 'paymentReceiver'>) => GENERIC_PAYEE.test(t.paymentReceiver.trim())
 
 export function payeeSuggestions(t: Transaction, all: Transaction[], max = 3): string[] {

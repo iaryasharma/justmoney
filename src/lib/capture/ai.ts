@@ -4,10 +4,11 @@
 import { read, KEYS } from '../core/storage'
 import { buildVendorCategoryMap, getCategories, normalizeSource } from '../core/data'
 import { parseStatementText } from './statement'
+import { UPI_APPS } from '../accounts/accounts'
 import { FAMILY, getFamily, guessIncomeCategory, INCOME_CATEGORIES, matchFamily } from '../core/money'
 import { getCurrency } from '../core/format'
 import { understand } from './nlparse'
-import { buildRequest, failureText, parseJsonReply, PROVIDERS, replyText, type AIProvider, type Part } from './aiProvider'
+import { BadReplyError, buildRequest, currentModels, errorInside, failureText, modelsRequest, parseJsonReply, PROVIDERS, replyText, type AIProvider, type AIRequest, type Part } from './aiProvider'
 import type { Insight, NewTransaction, PaymentType, Transaction } from '../core/types'
 
 export class NoTransactionInfoError extends Error { code = 'NO_TRANSACTION_INFO' }
@@ -19,18 +20,50 @@ export const aiProviderLabel = () => PROVIDERS[getAIProvider()].label
 export const getApiKey = () => read<string>(PROVIDERS[getAIProvider()].keyKey, '').trim()
 export const aiReady = () => hasAIConsent() && !!getApiKey()
 
-async function callAI<T>(parts: Part[], timeoutMs = 60000): Promise<T> {
+export async function callAI<T>(parts: Part[], timeoutMs = 60000): Promise<T> {
   if (!hasAIConsent()) throw new AIUnavailableError('AI processing is off. Enable it from Settings.')
   const key = getApiKey()
   if (!key) throw new AIUnavailableError(`Add a ${aiProviderLabel()} API key in Settings to use AI.`)
+  const provider = getAIProvider()
+  return send<T>(provider, key, parts, read<Record<string, string>>(KEYS.aiModels, {})[provider], timeoutMs)
+}
+
+/** Settings → AI → Test: asks for one fixed word, so a wrong key or a retired model shows up at once. None of the user's data is sent. */
+export async function testAI(provider: AIProvider, key: string, model?: string) {
+  const r = await send<{ ok?: unknown }>(provider, key, [{ text: 'Respond with JSON {"ok": true} and nothing else.' }], model, 30000)
+  if (r?.ok !== true) throw new Error(`${PROVIDERS[provider].label} answered, but not in the form the app needs. Try another model.`)
+}
+
+/** The current models this key can ask for, from the provider's own list. */
+export const listModels = async (provider: AIProvider, key: string) => currentModels(provider, await request(provider, modelsRequest(provider, key), 20000))
+
+async function send<T>(provider: AIProvider, key: string, parts: Part[], model: string | undefined, timeoutMs: number): Promise<T> {
+  const once = async () => parseJsonReply<T>(replyText(provider, await request(provider, buildRequest(provider, key, parts, model), timeoutMs)))
+  // an unreadable answer is rare and random: asking once more nearly always works
+  return once().catch((e) => { if (e instanceof BadReplyError) return once(); throw e })
+}
+
+/** One call to a provider; a failure comes back as a plain sentence. */
+async function request(provider: AIProvider, req: Omit<AIRequest, 'body'> & { body?: unknown }, timeoutMs: number): Promise<unknown> {
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), timeoutMs)
   try {
-    const provider = getAIProvider()
-    const req = buildRequest(provider, key, parts, read<Record<string, string>>(KEYS.aiModels, {})[provider])
-    const res = await fetch(req.url, { method: 'POST', headers: req.headers, body: JSON.stringify(req.body), signal: ctrl.signal })
-    if (!res.ok) throw new Error(failureText(provider, res.status))
-    return parseJsonReply<T>(replyText(provider, await res.json()))
+    const call = () => fetch(req.url, { method: req.body ? 'POST' : 'GET', headers: req.headers, body: req.body ? JSON.stringify(req.body) : undefined, signal: ctrl.signal }).catch(() => {
+      throw new Error(ctrl.signal.aborted ? `${PROVIDERS[provider].label} took too long to answer. Try again.` : `Could not reach ${PROVIDERS[provider].label}. Check your internet connection.`)
+    })
+    // "too busy" usually passes in a moment: two more tries before giving up
+    for (const wait of [1200, 3000, 0]) {
+      const res = await call()
+      const text = await res.text().catch(() => '')
+      let body: unknown = null
+      try { body = JSON.parse(text) } catch { /* an error page, or a cut-off answer */ }
+      const failed = res.ok ? errorInside(body) : { status: res.status, detail: text }
+      if (!failed && body !== null) return body
+      if (!failed || /json_validate_failed|failed to generate json/i.test(failed.detail)) throw new BadReplyError(`${PROVIDERS[provider].label} sent an answer the app could not read. Try again.`)
+      if (!wait || ![502, 503, 529].includes(failed.status)) throw new Error(failureText(provider, failed.status, failed.detail))
+      await new Promise((r) => setTimeout(r, wait))
+    }
+    throw new BadReplyError('No answer') // not reached: the last try returns or throws
   } finally {
     clearTimeout(timer)
   }
@@ -39,7 +72,7 @@ async function callAI<T>(parts: Part[], timeoutMs = 60000): Promise<T> {
 function context() {
   const now = new Date()
   return [
-    `Today is ${now.toDateString()} (local time, epoch ms ${now.getTime()}).`,
+    `Today is ${now.toDateString()} (local time).`,
     `User currency: ${getCurrency()}.`,
     `Expense categories (for DEBIT): ${JSON.stringify(getCategories())}. Pick the closest one; use "Others" if nothing fits. Money sent to a family member is "Family".`,
     `Income categories (for CREDIT, i.e. money received): ${JSON.stringify(INCOME_CATEGORIES)}. e.g. money from parents/siblings → "Family", IPO/share/trading profit → "Stocks & IPO".`,
@@ -47,16 +80,29 @@ function context() {
     `The user's past category choices per receiver (prefer these): ${JSON.stringify(buildVendorCategoryMap())}.`,
     'paymentType is "DEBIT" for money going out and "CREDIT" for money coming in (salary, refunds, cashback, received).',
     'paymentSource is one of "BANK" (UPI/netbanking), "CASH", "CREDIT_CARD", "DEBIT_CARD", or null if unknown.',
-    'timestamp is epoch milliseconds; use null if no date or time is stated.',
+    'timestamp is local date and time as "YYYY-MM-DDTHH:mm" (or "YYYY-MM-DD" when no time is stated); use null if no date is stated.',
+    `paymentApp is the app the payment was made with, one of ${JSON.stringify(UPI_APPS)}, or null. It is never the payee.`,
+    'reference is the UPI / UTR reference number (digits only), or null.',
     'paymentReceiver is a short, Title Case merchant/payee/payer name.',
   ].join('\n')
 }
 
-const TXN_SHAPE = '{"paymentAmount": number, "paymentType": "DEBIT"|"CREDIT", "paymentReceiver": string, "paymentCategory": string, "paymentSource": string|null, "timestamp": number|null}'
+const TXN_SHAPE = '{"paymentAmount": number, "paymentType": "DEBIT"|"CREDIT", "paymentReceiver": string, "paymentCategory": string, "paymentSource": string|null, "paymentApp": string|null, "reference": string|null, "timestamp": string|null}'
 
 interface RawTxn {
   paymentAmount?: unknown; paymentType?: unknown; paymentReceiver?: unknown
-  paymentCategory?: unknown; paymentSource?: unknown; timestamp?: unknown
+  paymentCategory?: unknown; paymentSource?: unknown; timestamp?: unknown; paymentApp?: unknown; reference?: unknown
+}
+
+/** A model's date, however it wrote it: "2026-12-23T10:15", "2026-12-23", epoch seconds or milliseconds. A day in the future or before 2000 is a misreading. */
+function whenOf(v: unknown): { timestamp?: number; timeUnknown?: true } {
+  const s = String(v ?? '').trim()
+  const n = Number(s)
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(s)
+  const ts = !s ? NaN : Number.isFinite(n) ? (n < 1e11 ? n * 1000 : n) : new Date(day ? `${s}T12:00` : s).getTime()
+  if (!(ts > Date.UTC(2000, 0, 1)) || ts > Date.now() + 86400000) return {}
+  if (day && new Date(ts).toDateString() === new Date().toDateString()) return {} // just "today": saved as now
+  return { timestamp: ts, ...(day ? { timeUnknown: true as const } : {}) }
 }
 
 export function sanitizeExtractedTransactions(rows: RawTxn[] | undefined): NewTransaction[] {
@@ -67,19 +113,21 @@ export function sanitizeExtractedTransactions(rows: RawTxn[] | undefined): NewTr
     const receiver = String(r.paymentReceiver ?? '').trim()
     if (!(amount > 0) || !type || !receiver) return []
     const cat = String(r.paymentCategory ?? '')
+    const app = UPI_APPS.find((a) => a.toLowerCase() === String(r.paymentApp ?? '').trim().toLowerCase())
+    const ref = String(r.reference ?? '').replace(/\s/g, '')
+    const extra = { ...whenOf(r.timestamp), ...(app && app !== 'Other' ? { paymentApp: app } : {}), ...(/^\d{9,16}$/.test(ref) ? { ref } : {}) }
     if (type === 'CREDIT') {
       return [{
         paymentAmount: amount, paymentType: type, paymentReceiver: receiver,
         paymentCategory: INCOME_CATEGORIES.includes(cat) ? cat : guessIncomeCategory(receiver),
-        paymentSource: normalizeSource(r.paymentSource), timestamp: Number(r.timestamp) > 0 ? Number(r.timestamp) : undefined,
+        paymentSource: normalizeSource(r.paymentSource), ...extra,
       }]
     }
-    const ts = Number(r.timestamp)
     return [{
       paymentAmount: amount, paymentType: type, paymentReceiver: receiver,
       paymentCategory: cats.includes(cat) ? cat : 'Others',
       paymentSource: normalizeSource(r.paymentSource),
-      timestamp: ts > 0 ? ts : undefined,
+      ...extra,
     }]
   })
 }
@@ -121,13 +169,24 @@ export async function extractInfoFromStatementText(text: string): Promise<NewTra
   return sanitizeExtractedTransactions(r.transactions)
 }
 
-export async function generateInsights(txns: Transaction[], monthLabel: string, salary: number): Promise<Insight[]> {
-  const rows = txns.filter((t) => t.paymentType === 'DEBIT')
-    .map((t) => ({ title: t.paymentReceiver, category: t.paymentCategory, amount: t.paymentAmount, date: new Date(t.timestamp).toISOString().slice(0, 10) }))
-  const r = await callAI<{ suggestions?: Insight[] }>([{
-    text: `You are a friendly personal-finance coach. Currency: ${getCurrency()}. Monthly income: ${salary || 'unknown'}. Month: ${monthLabel}.\nHere are this month's expenses: ${JSON.stringify(rows)}\n\nGive 4-6 specific, actionable spending insights grounded in these numbers (mention merchants, categories, and amounts). Respond with JSON {"suggestions": [{"suggestion": "short headline", "tip": "one or two sentences"}]}.`,
+/** The month explained: the budget, what is changing, where it is heading and what to do. `data` holds figures the app has already worked out. */
+export async function analyseMonth(data: object): Promise<Insight[]> {
+  const part = '[{"suggestion": "short headline", "tip": "one or two sentences"}]'
+  const r = await callAI<Record<string, Insight[] | undefined>>([{
+    text: `Explain this person's month to them like a practical money coach in India. Currency: ${getCurrency()}; write amounts like ₹1,23,456.
+DATA (figures the app has worked out; spending excludes family support, monthly commitments, loans and transfers): ${JSON.stringify(data)}
+
+Respond with JSON {"budget": ${part}, "trends": ${part}, "forecast": ${part}, "actions": ${part}}.
+- budget (1-2): how the month stands against the plan's limit and saving target, and which categories drive it. If there is no limit, compare with the usual month.
+- trends (2-3): what is really rising or falling against the usual month, with both amounts; repeated places; weekends. Early in a month, do not call a category down just because the month is not over. Empty list if usualMonth is null.
+- forecast (1-2): the likely month end and next month, and what would change them. Use likelyByMonthEnd and likelyNextMonth as they are; say "about" or "likely", never as certain. If monthIsOver, only next month.
+- actions (2-4): concrete steps for the days left and for next month, biggest saving first (money already spent cannot be saved any more), each with the rupees it would save in a month and a suggested limit where it helps. Never suggest cutting medicine, rent, fees or family support.
+Every amount must come from DATA or be simple arithmetic on it.`,
   }], 60000)
-  return (r.suggestions ?? []).filter((s) => s?.suggestion && s?.tip)
+  const kinds = { budget: 'budget', trends: 'trend', forecast: 'forecast', actions: 'action' } as const
+  const out = (Object.keys(kinds) as (keyof typeof kinds)[]).flatMap((k) => (Array.isArray(r[k]) ? r[k] : []).filter((s) => s?.suggestion && s?.tip).map((s) => ({ suggestion: String(s.suggestion), tip: String(s.tip), kind: kinds[k] })))
+  if (!out.length) throw new Error(`${aiProviderLabel()} did not send an analysis. Try again.`)
+  return out
 }
 
 /** Personal suggestions about the plan, from numbers only (no names): what to do next with the money. */
@@ -231,12 +290,12 @@ const KEYWORDS: [string, RegExp][] = [
   ['Grocery', /grocery|blinkit|zepto|bigbasket|instamart|amazon\s?(?:now|fresh)|flipkart\s?minutes|d-?\s?mart|vegetable|milk|supermarket|general store|kirana|provision|reliance fresh|more retail|big bazaar|smart\s?baza{1,2}r|spencer/i],
   ['Fuel', /petrol|diesel|\bfuel\b|\bcng\b|indian\s?oil|\biocl\b|\bhpcl?\b|bharat\s?petroleum|\bbpcl\b|reliance\s?bp|jio-?bp|nayara|\bshell\b|petrol\s?pump/i],
   ['Games', /steam|roblox|playstation|\bpsn\b|xbox|nintendo|epic\s?games|riot|valorant|bgmi|krafton|free\s?fire|garena|dream11|\bmpl\b|gaming|\bgames?\b|pubg|supercell|clash|codm/i],
-  ['Travel', /uber|ola|rapido|abhi\s?bus|red\s?bus|\bauto(?!\s?(debit|pay))\b|rickshaw|metro|namma\s?yatri|bmrc|dmrc|jmrc|pmrda|irctc|train|flight|indigo|petrol|fuel|cab|taxi|bus|travel/i],
+  ['Travel', /uber|\bola\b|ola\s?cabs|rapido|abhi\s?bus|red\s?bus|\bauto(?!\s?(debit|pay))\b|rickshaw|metro|namma\s?yatri|bmrc|dmrc|jmrc|pmrda|irctc|train|flight|indigo|petrol|fuel|\bcabs?\b|taxi|\bbus(?:es)?\b|travel/i],
   ['Shopping', /amazon|flipkart|myntra|ajio|meesho|westside|zudio|(?:reliance\s*)?trends|red\s?tape|limeroad|lime\s?road|max\s?(?:fashion|shopping)|vishal\s?mega\s?mart|\bv\s?-?\s?mart\b|bonkers\s?corner|glitchez|\bzara\b|h\s?&\s?m\b|levi'?s|decathlon|shopping|clothes|shoes/i],
-  ['Rent', /rent|landlord|pg\b/i],
+  ['Rent', /\brent(?:al)?\b|landlord|pg\b/i],
   ['Health', /pharmacy|medicine|doctor|hospital|apollo|1mg|pharmeasy|health/i],
   ['Subscriptions', /spotify|subscription|icloud|google one/i],
-  ['EMI/Bill', /emi|bill|electricity|recharge|broadband|wifi|airtel|\bbsnl\b|jio|insurance/i],
+  ['EMI/Bill', /\bemi\b|bill|electricity|recharge|broadband|wifi|airtel|\bbsnl\b|jio|insurance/i],
   ['Investments', /sip|mutual fund|zerodha|groww|stocks|investment|ppf|fd\b/i],
 ]
 export function guessCategory(text: string) {

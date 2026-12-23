@@ -41,14 +41,14 @@ export default function CashSheet({ open, onClose, all, methods }: { open: boole
       <input className="input" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} placeholder={mode === 'SET' ? 'Cash you have right now' : 'Amount'} aria-label="Amount" />
       {mode === 'SPEND' && (
         <>
-          <input className="input" style={{ marginTop: 10 }} value={payee} onChange={(e) => setPayee(e.target.value)} placeholder="What for (optional)" aria-label="What for" />
-          <div className="chips" style={{ marginTop: 10 }}>{getCategories().map((c) => <button key={c} className={`chip${category === c ? ' on' : ''}`} onClick={() => setCategory(c)}>{c}</button>)}</div>
+          <input className="input" style={{ marginTop: 12 }} value={payee} onChange={(e) => setPayee(e.target.value)} placeholder="What for (optional)" aria-label="What for" />
+          <div className="chips" style={{ marginTop: 12 }}>{getCategories().map((c) => <button key={c} className={`chip${category === c ? ' on' : ''}`} onClick={() => setCategory(c)}>{c}</button>)}</div>
         </>
       )}
       {mode === 'WITHDRAW' && banks.length > 1 && (
-        <div className="field" style={{ marginTop: 10 }}><label>From</label><div className="chips">{banks.map((m) => <button key={m.id} className={`chip${(from ?? banks[0].id) === m.id ? ' on' : ''}`} onClick={() => setFrom(m.id)}>{m.name}</button>)}</div></div>
+        <div className="field" style={{ marginTop: 12 }}><label>From</label><div className="chips">{banks.map((m) => <button key={m.id} className={`chip${(from ?? banks[0].id) === m.id ? ' on' : ''}`} onClick={() => setFrom(m.id)}>{m.name}</button>)}</div></div>
       )}
-      <button className="btn block" style={{ marginTop: 14 }} disabled={!valid} onClick={save}>{mode === 'SPEND' ? 'Add cash spend' : mode === 'WITHDRAW' ? 'Add withdrawal' : 'Set balance'}</button>
+      <button className="btn block" style={{ marginTop: 12 }} disabled={!valid} onClick={save}>{mode === 'SPEND' ? 'Add cash spend' : mode === 'WITHDRAW' ? 'Add withdrawal' : 'Set balance'}</button>
 
       {asSpending.length > 0 && (
         <>
@@ -63,7 +63,7 @@ export default function CashSheet({ open, onClose, all, methods }: { open: boole
               </div>
             ))}
           </div>
-          {asSpending.length > 1 && <button className="btn block" style={{ marginTop: 10 }} onClick={() => { asSpending.forEach(markWithdrawal); toast(`${asSpending.length} withdrawals marked`, 'No longer counted as spending') }}><Icon name="check" size={18} />Mark all {asSpending.length}</button>}
+          {asSpending.length > 1 && <button className="btn block" style={{ marginTop: 12 }} onClick={() => { asSpending.forEach(markWithdrawal); toast(`${asSpending.length} withdrawals marked`, 'No longer counted as spending') }}><Icon name="check" size={18} />Mark all {asSpending.length}</button>}
         </>
       )}
     </Sheet>

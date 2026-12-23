@@ -224,17 +224,14 @@ public class CapturePlugin extends Plugin {
         JSObject share = null;
         try {
             if (Intent.ACTION_SEND.equals(action)) {
-                String type = intent.getType() != null ? intent.getType() : "";
-                if (type.startsWith("image/") || type.equals("application/pdf")) {
-                    Uri uri = intent.getParcelableExtra(Intent.EXTRA_STREAM);
-                    share = imagesShare(uri != null ? Collections.singletonList(uri) : Collections.<Uri>emptyList());
-                } else {
-                    String text = intent.getStringExtra(Intent.EXTRA_TEXT);
-                    if (text != null) share = textShare(text);
-                }
+                // what is attached decides, not the label: some apps share a receipt picture as "*/*" or as text with a picture
+                List<Uri> uris = attachments(intent);
+                CharSequence text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT);
+                if (!uris.isEmpty()) share = imagesShare(uris);
+                else if (text != null && text.length() > 0) share = textShare(text.toString());
+                else throw new IllegalStateException("The app shared nothing JustMoney can read. Take a screenshot and share that.");
             } else if (Intent.ACTION_SEND_MULTIPLE.equals(action)) {
-                ArrayList<Uri> uris = intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
-                share = imagesShare(uris != null ? uris : new ArrayList<>());
+                share = imagesShare(attachments(intent));
             } else if (Intent.ACTION_PROCESS_TEXT.equals(action)) {
                 CharSequence text = intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT);
                 if (text != null) share = textShare(text.toString());
@@ -252,6 +249,23 @@ public class CapturePlugin extends Plugin {
             pending.add(share);
         }
         if (live) notifyListeners("shareReceived", share, true);
+    }
+
+    /** The pictures and PDFs in a share, from either place an app can put them. */
+    private List<Uri> attachments(Intent intent) {
+        java.util.LinkedHashSet<Uri> found = new java.util.LinkedHashSet<>();
+        Object stream = intent.getExtras() != null ? intent.getExtras().get(Intent.EXTRA_STREAM) : null;
+        if (stream instanceof Uri) found.add((Uri) stream);
+        else if (stream instanceof List) for (Object o : (List<?>) stream) if (o instanceof Uri) found.add((Uri) o);
+        android.content.ClipData clip = intent.getClipData();
+        if (found.isEmpty() && clip != null) for (int i = 0; i < clip.getItemCount(); i++) if (clip.getItemAt(i).getUri() != null) found.add(clip.getItemAt(i).getUri());
+        List<Uri> out = new ArrayList<>();
+        for (Uri u : found) {
+            if (!"content".equals(u.getScheme()) && !"file".equals(u.getScheme())) continue;
+            String type = getContext().getContentResolver().getType(u);
+            if (type == null || type.startsWith("image/") || type.equals("application/pdf") || type.equals("application/octet-stream") || type.equals("*/*")) out.add(u);
+        }
+        return out;
     }
 
     private JSObject textShare(String text) {
@@ -301,6 +315,7 @@ public class CapturePlugin extends Plugin {
             pdfToImage(out);
             paths.put(Uri.fromFile(out).toString());
         }
+        if (paths.length() == 0) throw new IllegalStateException("The picture could not be opened. Take a screenshot and share that.");
         JSObject s = new JSObject();
         s.put("kind", "images");
         s.put("uris", paths);
@@ -355,9 +370,9 @@ public class CapturePlugin extends Plugin {
                 // "latin" asks for the English-only reader (comparison and fallback); the default reads Hindi and English
                 boolean latinOnly = "latin".equals(call.getString("script"));
                 (latinOnly ? recognizer : devanagari).process(img)
-                        .addOnSuccessListener(result -> call.resolve(toJs(result)))
+                        .addOnSuccessListener(result -> call.resolve(toJs(result, img)))
                         .addOnFailureListener(e -> recognizer.process(img)
-                                .addOnSuccessListener(result -> call.resolve(toJs(result)))
+                                .addOnSuccessListener(result -> call.resolve(toJs(result, img)))
                                 .addOnFailureListener(e2 -> call.reject("Could not read text from the image", e2)));
             } catch (Exception e) {
                 call.reject("Could not open the image", e);
@@ -365,12 +380,33 @@ public class CapturePlugin extends Plugin {
         });
     }
 
-    private static JSObject toJs(Text result) {
+    private static final java.util.regex.Pattern MAYBE_RUPEE = java.util.regex.Pattern.compile("^[27][\\d,]*\\d(?:\\s?\\.\\s?\\d{1,2})?$");
+
+    /** "7206.86" is "₹206.86" when the picture shows a "₹" there. */
+    private static String withRupee(Text.Line line, InputImage img) {
+        String t = line.getText().trim();
+        Rect r = line.getBoundingBox();
+        Bitmap bmp = img.getBitmapInternal();
+        if (r == null || bmp == null || img.getRotationDegrees() != 0 || !MAYBE_RUPEE.matcher(t).matches()) return line.getText();
+        int pad = Math.max(2, r.height() / 10);
+        int x = Math.max(0, r.left - pad), y = Math.max(0, r.top - pad);
+        int w = Math.min(bmp.getWidth(), r.right + pad) - x, h = Math.min(bmp.getHeight(), r.bottom + pad) - y;
+        if (w <= 0 || h <= 0) return line.getText();
+        int[] px = new int[w * h];
+        bmp.getPixels(px, 0, w, x, y, w, h);
+        for (int i = 0; i < px.length; i++) px[i] = (((px[i] >> 16) & 255) * 3 + ((px[i] >> 8) & 255) * 6 + (px[i] & 255)) / 10;
+        return RupeeSign.leads(px, w, h) ? "₹" + t.substring(1).replaceFirst("^,", "") : line.getText();
+    }
+
+    private static JSObject toJs(Text result, InputImage img) {
+        StringBuilder all = new StringBuilder();
         JSArray lines = new JSArray();
         for (Text.TextBlock block : result.getTextBlocks()) {
             for (Text.Line line : block.getLines()) {
                 JSObject l = new JSObject();
-                l.put("text", line.getText());
+                String read = withRupee(line, img);
+                all.append(read).append('\n');
+                l.put("text", read);
                 Rect r = line.getBoundingBox();
                 l.put("top", r != null ? r.top : 0);
                 l.put("left", r != null ? r.left : 0);
@@ -379,7 +415,7 @@ public class CapturePlugin extends Plugin {
             }
         }
         JSObject ret = new JSObject();
-        ret.put("text", result.getText());
+        ret.put("text", all.toString().trim());
         ret.put("lines", lines);
         return ret;
     }
